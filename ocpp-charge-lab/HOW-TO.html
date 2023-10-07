@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>HOW-TO</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#22d3ee;--green:#34d399;--yellow:#fbbf24;--radius:8px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.7;padding:40px 20px;max-width:900px;margin:0 auto}
+h1{font-size:1.8rem;color:var(--accent);margin-bottom:8px}
+h2{font-size:1.2rem;color:var(--accent);margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h3{font-size:1rem;color:var(--green);margin:18px 0 6px}
+p{margin-bottom:10px}
+code{background:var(--bg3);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:0.85rem;color:var(--yellow)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;overflow-x:auto;margin:10px 0;font-family:monospace;font-size:0.82rem;line-height:1.5;color:var(--text)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:0.85rem}
+th,td{padding:6px 10px;border:1px solid var(--border);text-align:left}
+th{background:var(--bg2);color:var(--accent);font-weight:600}
+hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+strong{color:var(--green)}
+a{color:var(--accent)}
+</style>
+
+</head>
+<body>
+<h1>بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</h1>
+
+<h1>📋 How-To Guide — v3.0</h1>
+
+<h2>Start the Ecosystem</h2>
+
+<pre>
+# Fastest: web launcher
+python3 web-launcher.py    # http://localhost:7000 → Start All
+
+# CLI
+bash launch.sh             # option 3: Start All
+
+# PowerShell
+.\launch.ps1 -All
+
+# Docker
+docker compose up -d
+</pre>
+
+<h2>Run a Complete Charging Session</h2>
+
+<p>1. Start all simulators (CSMS → Station → EV)</p>
+<p>2. Open EV UI (http://localhost:8081)</p>
+<p>3. Select a preset (e.g. tesla_model3_lr)</p>
+<p>4. Set starting SoC to 20%, target to 80%</p>
+<p>5. Click <strong>Plug In (DC)</strong> — bridge auto-triggers StartTransaction on Station</p>
+<p>6. Watch battery fill, power, temperature in real-time</p>
+<p>7. Click <strong>Unplug</strong> — bridge auto-triggers StopTransaction</p>
+<p>8. Open CSMS UI → CDRs tab to see the Charge Detail Record</p>
+
+<h2>Use the EV↔Station Bridge</h2>
+
+<p>The bridge connects EV and Station so plug-in/unplug on the EV automatically starts/stops OCPP transactions.</p>
+
+<pre>
+# Enable bridge (on by default)
+curl -X POST http://localhost:8081/api/bridge -d &#x27;{&quot;enabled&quot;:true}&#x27;
+
+# Plug in → auto StartTransaction
+curl -X POST http://localhost:8081/api/plug-in -d &#x27;{&quot;type&quot;:&quot;DC&quot;}&#x27;
+
+# Unplug → auto StopTransaction + CDR
+curl -X POST http://localhost:8081/api/unplug
+</pre>
+
+<p>The Station reads real SoC from the EV for MeterValues, so the CSMS sees accurate energy data.</p>
+
+<h2>Set Charging Profiles</h2>
+
+<p>Profiles control power limits. The CSMS pushes them, the Station enforces them.</p>
+
+<pre>
+# Set a 16A limit on all connectors
+curl -X POST http://localhost:9001/api/set-profile -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;connectorId&quot;:0,&quot;csChargingProfiles&quot;:{
+    &quot;chargingProfileId&quot;:1,&quot;stackLevel&quot;:0,
+    &quot;chargingProfilePurpose&quot;:&quot;ChargePointMaxProfile&quot;,
+    &quot;chargingProfileKind&quot;:&quot;Recurring&quot;,
+    &quot;chargingSchedule&quot;:{&quot;chargingRateUnit&quot;:&quot;A&quot;,
+      &quot;chargingSchedulePeriod&quot;:[{&quot;startPeriod&quot;:0,&quot;limit&quot;:16}]}}}&#x27;
+
+# Get composite schedule
+curl -X POST http://localhost:9001/api/composite-schedule \
+  -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;connectorId&quot;:1,&quot;duration&quot;:86400}&#x27;
+
+# Clear profile
+curl -X POST http://localhost:9001/api/clear-profile -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;id&quot;:1}&#x27;
+</pre>
+
+<p>Or use the CSMS UI → Profiles tab for a visual interface.</p>
+
+<h2>Make Reservations</h2>
+
+<pre>
+# Reserve connector 1 for 30 minutes
+curl -X POST http://localhost:9001/api/reserve -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;connectorId&quot;:1,&quot;idTag&quot;:&quot;VIP_TAG&quot;,
+       &quot;expiryDate&quot;:&quot;2026-01-01T12:00:00Z&quot;}&#x27;
+
+# Cancel
+curl -X POST http://localhost:9001/api/cancel-reservation \
+  -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;reservationId&quot;:1}&#x27;
+</pre>
+
+<p>Reserved connectors show purple in the Station UI. Only the reserved tag can start charging.</p>
+
+<h2>Push a Local Auth List</h2>
+
+<p>Local auth lists let the Station authorize tags offline when the CSMS is unreachable.</p>
+
+<pre>
+curl -X POST http://localhost:9001/api/send-local-list -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;listVersion&quot;:1,&quot;updateType&quot;:&quot;Full&quot;,
+       &quot;localAuthorizationList&quot;:[
+         {&quot;idTag&quot;:&quot;TAG001&quot;,&quot;idTagInfo&quot;:{&quot;status&quot;:&quot;Accepted&quot;}},
+         {&quot;idTag&quot;:&quot;TAG002&quot;,&quot;idTagInfo&quot;:{&quot;status&quot;:&quot;Accepted&quot;}},
+         {&quot;idTag&quot;:&quot;BLOCKED&quot;,&quot;idTagInfo&quot;:{&quot;status&quot;:&quot;Blocked&quot;}}
+       ]}&#x27;
+</pre>
+
+<h2>Trigger Firmware Updates</h2>
+
+<pre>
+# Push firmware
+curl -X POST http://localhost:9001/api/update-firmware \
+  -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;location&quot;:&quot;https://firmware.example.com/v2.bin&quot;,
+       &quot;retrieveDate&quot;:&quot;2026-01-01T00:00:00Z&quot;}&#x27;
+
+# Request diagnostics
+curl -X POST http://localhost:9001/api/get-diagnostics \
+  -d &#x27;{&quot;cpId&quot;:&quot;CS001&quot;,&quot;location&quot;:&quot;ftp://diag.example.com/upload&quot;}&#x27;
+</pre>
+
+<p>The Station simulates download/upload progress and sends status notifications.</p>
+
+<h2>Inject Faults</h2>
+
+<h3>Station Faults</h3>
+<pre>
+curl -X POST http://localhost:8080/api/fault -d &#x27;{&quot;fault&quot;:&quot;ground_fault&quot;}&#x27;
+curl -X POST http://localhost:8080/api/fault -d &#x27;{&quot;fault&quot;:&quot;over_current&quot;}&#x27;
+curl -X POST http://localhost:8080/api/fault -d &#x27;{&quot;fault&quot;:&quot;ev_communication&quot;}&#x27;
+curl -X POST http://localhost:8080/api/fault -d &#x27;{&quot;fault&quot;:&quot;power_meter&quot;}&#x27;
+curl -X POST http://localhost:8080/api/fault -d &#x27;{&quot;fault&quot;:&quot;reader_failure&quot;}&#x27;
+curl -X POST http://localhost:8080/api/fault -d &#x27;{&quot;fault&quot;:&quot;clear&quot;}&#x27;
+</pre>
+
+<h3>EV Faults</h3>
+<pre>
+curl -X POST http://localhost:8081/api/fault -d &#x27;{&quot;fault&quot;:&quot;cable_fault&quot;}&#x27;
+curl -X POST http://localhost:8081/api/fault -d &#x27;{&quot;fault&quot;:&quot;over_temp&quot;}&#x27;
+curl -X POST http://localhost:8081/api/fault -d &#x27;{&quot;fault&quot;:&quot;comm_loss&quot;}&#x27;
+curl -X POST http://localhost:8081/api/fault -d &#x27;{&quot;fault&quot;:&quot;bms_error&quot;}&#x27;
+curl -X POST http://localhost:8081/api/fault -d &#x27;{&quot;fault&quot;:&quot;clear&quot;}&#x27;
+</pre>
+
+<p>Faults stop charging, set connector to Faulted, and send StatusNotification with the error code.</p>
+
+<h2>Create Custom EV Presets</h2>
+
+<pre>
+curl -X POST http://localhost:8081/api/add-custom-preset -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;key&quot;:&quot;my_ev&quot;,&quot;name&quot;:&quot;My Custom EV&quot;,&quot;capacityKwh&quot;:75,
+       &quot;maxAcKw&quot;:11,&quot;maxDcKw&quot;:150,&quot;nominalVoltage&quot;:400}&#x27;
+curl -X POST http://localhost:8081/api/set-preset -d &#x27;{&quot;preset&quot;:&quot;my_ev&quot;}&#x27;
+</pre>
+
+<h2>Generate Protocol Captures</h2>
+
+<pre>
+# Via CLI launcher
+bash launch.sh   # option 13
+
+# Direct
+python3 -m protocol_common.generate_captures
+
+# Via web launcher
+curl -X POST http://localhost:7000/api/captures
+</pre>
+
+<p>Open <code>.pcap</code> files in Wireshark. CSV files contain IEC 61851 pilot waveforms.</p>
+
+<h2>Run Tests</h2>
+
+<pre>
+# Quick smoke test (9 steps, ~40s)
+python3 tests/smoke_test.py
+
+# Full integration (11 tests)
+python3 tests/multi_cp_test.py
+</pre>
+
+<h2>Use the Live OCPP Viewer</h2>
+
+<p>Open Charge Lab → Live OCPP tab → set URL to <code>ws://localhost:9002</code> → Connect. All OCPP messages between Station and CSMS appear in real-time with color-coded call/result/error types.</p>
+
+<h2>Send Commands from Charge Lab</h2>
+
+<p>Open Charge Lab → Composer tab → select an operation (e.g. RemoteStartTransaction) → fill fields → click <strong>Send to Real CSMS</strong>. The command routes to the CSMS HTTP API and executes against the live Station.</p>
+
+<p>*بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ*</p>
+
+</body>
+</html>

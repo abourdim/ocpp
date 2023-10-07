@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OCPP Ecosystem v3.0</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#22d3ee;--green:#34d399;--yellow:#fbbf24;--purple:#a78bfa;--radius:10px;--font:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
+body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7;padding:40px 20px}
+.container{max-width:900px;margin:0 auto}
+h1{font-size:2.2rem;background:linear-gradient(135deg,var(--accent),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+.bismillah{font-size:0.85rem;color:var(--text2);font-style:italic;margin-bottom:30px}
+h2{font-size:1.2rem;color:var(--accent);margin:30px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h3{font-size:1rem;color:var(--green);margin:20px 0 8px}
+p{margin-bottom:12px;color:var(--text)}
+code{background:var(--bg3);padding:2px 8px;border-radius:4px;font-family:var(--mono);font-size:0.85rem;color:var(--yellow)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;overflow-x:auto;margin:12px 0;font-family:var(--mono);font-size:0.82rem;line-height:1.6}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card .title{font-weight:700;color:var(--accent);font-size:1rem;margin-bottom:6px}
+.card .port{font-family:var(--mono);color:var(--yellow);font-size:0.82rem}
+.card p{font-size:0.88rem;color:var(--text2);margin:4px 0 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:0.85rem}
+th,td{padding:8px 12px;border:1px solid var(--border);text-align:left}
+th{background:var(--bg2);color:var(--accent);font-weight:600}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:0.72rem;font-weight:600;margin:2px}
+.badge.new{background:rgba(52,211,153,0.15);color:var(--green)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>⚡ OCPP Ecosystem v3.0</h1>
+<div class="bismillah">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+
+<p>A complete EV charging simulation platform: CSMS, Station, and EV simulators with real OCPP 1.6J communication, protocol capture library, and interactive learning app.</p>
+
+<h2>Quick Start</h2>
+<pre>
+# Web launcher (recommended)
+python3 web-launcher.py        → http://localhost:7000
+
+# CLI launcher
+bash launch.sh
+
+# PowerShell (Windows)
+.\launch.ps1 -Web
+
+# Docker
+docker compose up -d
+
+# Direct
+python3 csms-sim/app.py &amp;
+python3 station-sim/app.py &amp;
+python3 ev-sim/app.py &amp;
+</pre>
+
+<h2>Components</h2>
+<div class="grid">
+  <div class="card">
+    <div class="title">🏢 CSMS Simulator</div>
+    <div class="port">:9001 HTTP · :9000 OCPP WS · :9002 UI WS</div>
+    <p>OCPP 1.6J central system: auth, transactions, CDRs, charging profiles, reservations, local auth lists, firmware/diagnostics, multi-CP support.</p>
+  </div>
+  <div class="card">
+    <div class="title">🔌 Station Simulator</div>
+    <div class="port">:8080 HTTP · :8083 UI WS</div>
+    <p>OCPP 1.6J charge point: auto-reconnect with exponential backoff, EV bridge (real SoC), composite schedules, offline queue, fault injection, 2 connectors.</p>
+  </div>
+  <div class="card">
+    <div class="title">🚗 EV Simulator</div>
+    <div class="port">:8081 HTTP · :8084 UI WS</div>
+    <p>Battery physics: 7 presets + custom, DC taper curve, thermal model, voltage/current. Station bridge auto-triggers transactions on plug-in.</p>
+  </div>
+  <div class="card">
+    <div class="title">📡 Protocol Stack</div>
+    <div class="port">13 captures · 684 frames</div>
+    <p>SLAC (CM_SET_KEY), ISO 15118-2 (SDP, TLS, errors, 50-loop DC), DIN 70121, IEC 61851-1. All Wireshark-compatible pcap files.</p>
+  </div>
+  <div class="card">
+    <div class="title">📖 Charge Lab</div>
+    <div class="port">5,254 lines · EN/FR/AR</div>
+    <p>Interactive learning app: OCPP tutorials, 2.0.1 demos, message composer (→ real CSMS), live OCPP viewer, quizzes, accessibility.</p>
+  </div>
+  <div class="card">
+    <div class="title">🚀 Launchers</div>
+    <div class="port">Web :7000 · CLI · PowerShell · Docker</div>
+    <p>Web launcher with WebSocket live updates, log streaming, install button, optional auth. CLI with 18 menu options. PowerShell for Windows.</p>
+  </div>
+</div>
+
+<h2>Architecture</h2>
+<pre>
+┌─────────┐   Bridge HTTP   ┌───────────┐  OCPP 1.6J WS  ┌──────────┐
+│  EV Sim │◄──────────────►│Station Sim │◄──────────────►│ CSMS Sim │
+│  :8081  │                 │   :8080    │                 │  :9001   │
+└─────────┘                 └────────────┘                 └──────────┘
+                                  ▲
+                            ┌─────┴──────┐
+                            │Web Launcher│
+                            │   :7000    │
+                            └────────────┘
+</pre>
+
+<h2>v3.0 New Features</h2>
+<table>
+<tr><th>Category</th><th>Features</th></tr>
+<tr><td>Simulators</td><td>EV↔Station bridge, auto-reconnect + offline queue, charging profiles, reservations, local auth, firmware/diagnostics, fault injection, CDRs, custom EV presets, multi-connector</td></tr>
+<tr><td>Protocol Stack</td><td>DIN 70121, SDP discovery, TLS frames, error scenarios (cable/EVSE/auth), extended DC (50+ loops), CM_SET_KEY</td></tr>
+<tr><td>Launchers</td><td>WebSocket live status, log streaming, install button, optional auth, PowerShell, --version</td></tr>
+<tr><td>Charge Lab</td><td>Composer → real CSMS, live OCPP viewer, ARIA accessibility, OCPP 2.0.1 demos, i18n (EN/FR/AR)</td></tr>
+<tr><td>Simulator UIs</td><td>Full v2 dashboards for CSMS (profiles, CDRs, reservations), Station (faults, meters), EV (battery vis, bridge, presets)</td></tr>
+<tr><td>Docs</td><td>API.md (315 lines, every endpoint), CONTRIBUTING.md, integration tests (11 tests + 9-step smoke)</td></tr>
+</table>
+
+<h2>Dependencies</h2>
+<pre>pip install aiohttp websockets</pre>
+
+<h2>Documentation</h2>
+<p><code>API.md</code> — Every endpoint with curl examples · <code>CONTRIBUTING.md</code> — Project structure, code style · <code>ocpp-charge-lab/index.html</code> — Interactive learning app</p>
+
+<h2>File Count</h2>
+<p>85 files · 15,000+ lines · 13 pcap captures · 4 launchers · 11 integration tests</p>
+</div>
+</body>
+</html>

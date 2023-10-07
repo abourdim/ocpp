@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>INSTALL</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#22d3ee;--green:#34d399;--yellow:#fbbf24;--radius:8px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.7;padding:40px 20px;max-width:900px;margin:0 auto}
+h1{font-size:1.8rem;color:var(--accent);margin-bottom:8px}
+h2{font-size:1.2rem;color:var(--accent);margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h3{font-size:1rem;color:var(--green);margin:18px 0 6px}
+p{margin-bottom:10px}
+code{background:var(--bg3);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:0.85rem;color:var(--yellow)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;overflow-x:auto;margin:10px 0;font-family:monospace;font-size:0.82rem;line-height:1.5;color:var(--text)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:0.85rem}
+th,td{padding:6px 10px;border:1px solid var(--border);text-align:left}
+th{background:var(--bg2);color:var(--accent);font-weight:600}
+hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+strong{color:var(--green)}
+a{color:var(--accent)}
+</style>
+
+</head>
+<body>
+<h1>بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</h1>
+
+<h1>🔧 Installation Guide — v3.0</h1>
+
+<h2>Charge Lab Only (Zero Install)</h2>
+
+<p>Open <code>ocpp-charge-lab/index.html</code> in any browser. No server, no dependencies.</p>
+
+<h2>Full Ecosystem</h2>
+
+<h3>Requirements</h3>
+
+<table>
+<tr><th>Component</th><th>Required</th><th>Install</th></tr>
+<tr><td>Python 3.9+</td><td>Yes</td><td>See platform notes below</td></tr>
+<tr><td>aiohttp</td><td>Yes</td><td>`pip install aiohttp`</td></tr>
+<tr><td>websockets</td><td>Yes</td><td>`pip install websockets`</td></tr>
+<tr><td>Docker</td><td>Optional</td><td>For `docker compose` mode</td></tr>
+<tr><td>Wireshark</td><td>Optional</td><td>For viewing pcap captures</td></tr>
+</table>
+
+<h3>Quick Install</h3>
+
+<pre>
+# Option A: Web launcher auto-install
+python3 web-launcher.py    # → http://localhost:7000 → click Install
+
+# Option B: CLI launcher
+bash launch.sh             # → option 2: Install Dependencies
+
+# Option C: PowerShell (Windows)
+.\launch.ps1 -Install
+
+# Option D: Manual
+pip install aiohttp websockets
+
+# Option E: Docker (no Python needed)
+docker compose up -d
+</pre>
+
+<h3>Platform Notes</h3>
+
+<p><strong>Linux (Ubuntu/Debian)</strong></p>
+<pre>
+sudo apt install python3 python3-pip
+pip install aiohttp websockets --break-system-packages
+</pre>
+
+<p><strong>macOS</strong></p>
+<pre>
+brew install python3
+pip3 install aiohttp websockets
+</pre>
+
+<p><strong>Windows — PowerShell (recommended)</strong></p>
+<pre>
+.\launch.ps1 -Install      # auto-installs deps
+.\launch.ps1 -Web           # start web launcher
+</pre>
+
+<p><strong>Windows — MSYS2 UCRT64</strong></p>
+<pre>
+pacman -S mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip
+pip install aiohttp websockets
+</pre>
+
+<p><strong>Windows — WSL</strong>: Same as Linux. Launcher detects WSL and opens browser via <code>cmd.exe</code>.</p>
+
+<p><strong>Windows — Native (no bash)</strong>: Use <code>python web-launcher.py</code> directly.</p>
+
+<h3>Docker Install</h3>
+
+<pre>
+docker compose up -d
+</pre>
+
+<table>
+<tr><th>Service</th><th>Port</th><th>UI</th></tr>
+<tr><td>CSMS</td><td>:9000 WS · :9001 HTTP</td><td>http://localhost:9001</td></tr>
+<tr><td>Station</td><td>:8080 HTTP</td><td>http://localhost:8080</td></tr>
+<tr><td>EV</td><td>:8081 HTTP</td><td>http://localhost:8081</td></tr>
+</table>
+
+<p>Services start in order with healthchecks: CSMS → Station → EV. Station auto-connects to CSMS. EV bridges to Station. Environment variables in <code>docker-compose.yml</code> control CP_ID, NUM_CONNECTORS, METER_INTERVAL, AUTO_CONNECT, etc.</p>
+
+<pre>
+docker compose logs -f      # tail all logs
+docker compose down          # stop all
+</pre>
+
+<h2>Verify Installation</h2>
+
+<pre>
+bash launch.sh              # option 1: System Check
+python3 tests/smoke_test.py  # 9-step OCPP flow test
+python3 tests/multi_cp_test.py  # 11 integration tests
+</pre>
+
+<h2>File Structure</h2>
+
+<pre>
+ecosystem/
+├── launch.sh              ← CLI launcher (837 lines, 18 options)
+├── launch.ps1             ← PowerShell launcher (144 lines)
+├── web-launcher.py        ← Web dashboard backend (280 lines)
+├── launcher.html          ← Web dashboard frontend (610 lines)
+├── docker-compose.yml     ← Docker Compose with healthchecks
+├── requirements.txt       ← aiohttp, websockets
+├── VERSION                ← Semantic version
+├── README.md / README.html
+├── API.md                 ← Every endpoint with curl examples (315 lines)
+├── CONTRIBUTING.md        ← Project structure, code style (114 lines)
+├── csms-sim/
+│   ├── app.py             ← CSMS (414 lines) — profiles, CDRs, reservations, auth
+│   └── static/index.html  ← Dashboard UI (381 lines, 8 tabs)
+├── station-sim/
+│   ├── app.py             ← Station (570 lines) — bridge, faults, offline queue
+│   └── static/index.html  ← Dashboard UI (182 lines)
+├── ev-sim/
+│   ├── app.py             ← EV (293 lines) — physics, presets, bridge, faults
+│   └── static/index.html  ← Dashboard UI (206 lines)
+├── protocol_common/       ← Protocol Stack (2,270 lines, 8 files)
+├── captures/              ← 11 pcap + 2 CSV (684 frames)
+├── tests/                 ← Smoke test + integration (380 lines)
+└── ocpp-charge-lab/       ← Charge Lab v8.2 (5,254 lines) + docs
+</pre>
+
+<p>*بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ*</p>
+
+</body>
+</html>

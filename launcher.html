@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚡ OCPP Ecosystem Launcher</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#090b10;--surface:#0f1219;--card:#141820;--card-hover:#1a1f2a;
+  --border:#1e2533;--border-bright:#2a3345;
+  --text:#c5cdd8;--text-dim:#6b7a8d;--text-bright:#eaf0f6;
+  --accent:#22d3ee;--accent-dim:rgba(34,211,238,0.12);--accent-glow:rgba(34,211,238,0.25);
+  --green:#34d399;--green-dim:rgba(52,211,153,0.12);
+  --red:#f87171;--red-dim:rgba(248,113,113,0.12);
+  --yellow:#fbbf24;--yellow-dim:rgba(251,191,36,0.12);
+  --blue:#60a5fa;
+  --radius:10px;--radius-sm:6px;
+}
+body{
+  font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* Header */
+.header{
+  background:linear-gradient(180deg,#0f1219 0%,var(--bg) 100%);
+  border-bottom:1px solid var(--border);padding:1.2rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);
+}
+.header h1{font-size:1.15rem;font-weight:700;color:var(--text-bright);display:flex;align-items:center;gap:.6rem}
+.header h1 span{color:var(--accent);font-size:1.3rem}
+.header-meta{display:flex;align-items:center;gap:1rem;font-size:.8rem;color:var(--text-dim)}
+.platform-badge{
+  background:var(--accent-dim);color:var(--accent);padding:.2rem .6rem;
+  border-radius:20px;font-size:.72rem;font-weight:600;letter-spacing:.03em;
+}
+.pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Layout */
+.main{max-width:1200px;margin:0 auto;padding:1.5rem 2rem 3rem}
+
+/* Quick Actions */
+.actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.8rem}
+.btn{
+  font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;
+  padding:.55rem 1.1rem;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--card);color:var(--text);cursor:pointer;
+  transition:all .15s;display:flex;align-items:center;gap:.4rem;
+}
+.btn:hover{background:var(--card-hover);border-color:var(--border-bright);color:var(--text-bright)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent-dim);border-color:rgba(34,211,238,0.3);color:var(--accent)}
+.btn.primary:hover{background:rgba(34,211,238,0.2);box-shadow:0 0 20px rgba(34,211,238,0.1)}
+.btn.danger{background:var(--red-dim);border-color:rgba(248,113,113,0.3);color:var(--red)}
+.btn.danger:hover{background:rgba(248,113,113,0.2)}
+.btn.success{background:var(--green-dim);border-color:rgba(52,211,153,0.3);color:var(--green)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn .spinner{width:14px;height:14px;border:2px solid transparent;border-top:2px solid currentColor;border-radius:50%;animation:spin .6s linear infinite;display:none}
+.btn.loading .spinner{display:inline-block}
+.btn.loading{pointer-events:none;opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Sim Cards */
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem;margin-bottom:1.8rem}
+.sim-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.2rem;transition:all .2s;position:relative;overflow:hidden;
+}
+.sim-card:hover{border-color:var(--border-bright);background:var(--card-hover)}
+.sim-card.running{border-color:rgba(52,211,153,0.3)}
+.sim-card.running::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+}
+.sim-card.stopped::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+}
+.sim-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.7rem}
+.sim-title{display:flex;align-items:center;gap:.5rem}
+.sim-icon{font-size:1.3rem}
+.sim-name{font-weight:700;font-size:.95rem;color:var(--text-bright)}
+.sim-status{
+  font-size:.7rem;font-weight:600;padding:.2rem .55rem;border-radius:20px;
+  letter-spacing:.04em;text-transform:uppercase;
+}
+.sim-status.on{background:var(--green-dim);color:var(--green)}
+.sim-status.off{background:rgba(107,122,141,0.15);color:var(--text-dim)}
+.sim-desc{font-size:.78rem;color:var(--text-dim);margin-bottom:.8rem;line-height:1.45}
+.sim-ports{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}
+.port-tag{
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  padding:.15rem .45rem;border-radius:4px;
+  background:var(--surface);border:1px solid var(--border);color:var(--text-dim);
+}
+.port-tag.open{border-color:rgba(52,211,153,0.3);color:var(--green);background:var(--green-dim)}
+.sim-actions{display:flex;gap:.4rem}
+.sim-btn{
+  font-family:'DM Sans',sans-serif;font-size:.75rem;font-weight:600;
+  padding:.35rem .75rem;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--surface);color:var(--text);cursor:pointer;transition:all .15s;
+}
+.sim-btn:hover{background:var(--card-hover);border-color:var(--border-bright)}
+.sim-btn.start{color:var(--green);border-color:rgba(52,211,153,0.25)}
+.sim-btn.stop{color:var(--red);border-color:rgba(248,113,113,0.25)}
+.sim-btn.open{color:var(--accent);border-color:rgba(34,211,238,0.25)}
+.sim-btn.logs{color:var(--yellow);border-color:rgba(251,191,36,0.25)}
+
+/* Panels */
+.panel{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  margin-bottom:1.2rem;overflow:hidden;
+}
+.panel-header{
+  padding:.8rem 1.1rem;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  cursor:pointer;user-select:none;
+}
+.panel-header h2{font-size:.85rem;font-weight:700;color:var(--text-bright);display:flex;align-items:center;gap:.5rem}
+.panel-header .toggle{font-size:.7rem;color:var(--text-dim);transition:transform .2s}
+.panel.collapsed .panel-body{display:none}
+.panel.collapsed .toggle{transform:rotate(-90deg)}
+.panel-body{padding:1rem 1.1rem}
+
+/* System check */
+.check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
+.check-group h3{font-size:.75rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+.check-item{
+  display:flex;align-items:center;gap:.5rem;padding:.3rem 0;
+  font-size:.8rem;
+}
+.check-ok{color:var(--green)}
+.check-fail{color:var(--red)}
+.check-warn{color:var(--yellow)}
+.check-icon{width:16px;text-align:center;font-weight:700;font-size:.75rem}
+
+/* Logs */
+.log-viewer{
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:.8rem;max-height:350px;overflow-y:auto;
+  font-family:'JetBrains Mono',monospace;font-size:.72rem;line-height:1.55;
+  color:var(--text-dim);
+}
+.log-viewer .log-line{white-space:pre-wrap;word-break:break-all}
+.log-viewer .log-line:hover{color:var(--text);background:rgba(255,255,255,.02)}
+.log-tabs{display:flex;gap:0;margin-bottom:0}
+.log-tab{
+  font-family:'DM Sans',sans-serif;font-size:.75rem;font-weight:600;
+  padding:.5rem 1rem;cursor:pointer;color:var(--text-dim);
+  border-bottom:2px solid transparent;transition:all .15s;
+  background:transparent;border-top:none;border-left:none;border-right:none;
+}
+.log-tab:hover{color:var(--text)}
+.log-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* Architecture */
+.arch-diagram{
+  font-family:'JetBrains Mono',monospace;font-size:.72rem;line-height:1.5;
+  background:var(--bg);padding:1.2rem;border-radius:var(--radius-sm);
+  border:1px solid var(--border);overflow-x:auto;white-space:pre;color:var(--text-dim);
+}
+.arch-diagram .hl{color:var(--accent)}
+.arch-diagram .gr{color:var(--green)}
+.arch-diagram .yl{color:var(--yellow)}
+.arch-diagram .rd{color:var(--red)}
+
+/* Smoke test */
+.test-results{display:flex;flex-direction:column;gap:.4rem}
+.test-step{
+  display:flex;align-items:center;gap:.6rem;padding:.45rem .7rem;
+  border-radius:var(--radius-sm);font-size:.8rem;
+}
+.test-step.pass{background:var(--green-dim);color:var(--green)}
+.test-step.fail{background:var(--red-dim);color:var(--red)}
+.test-step.pending{background:rgba(107,122,141,0.1);color:var(--text-dim)}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:1.5rem;right:1.5rem;
+  background:var(--card);border:1px solid var(--border);
+  padding:.7rem 1.1rem;border-radius:var(--radius);
+  font-size:.8rem;color:var(--text-bright);
+  transform:translateY(100px);opacity:0;transition:all .3s;z-index:200;
+  box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:350px;
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:rgba(52,211,153,0.3)}
+.toast.error{border-color:rgba(248,113,113,0.3)}
+
+/* Responsive */
+@media(max-width:600px){
+  .main{padding:1rem}
+  .sim-grid{grid-template-columns:1fr}
+  .actions{flex-direction:column}
+  .header{padding:.8rem 1rem}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span>⚡</span> OCPP Ecosystem Launcher</h1>
+  <div class="header-meta">
+    <span class="platform-badge" id="versionBadge" style="background:rgba(34,211,238,0.1);color:var(--accent)">v3.0.0</span>
+    <span class="platform-badge" id="platform">detecting...</span>
+    <span><span class="pulse"></span></span>
+    <span id="clock"></span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Quick Actions -->
+  <div class="actions">
+    <button class="btn primary" onclick="startAll()">
+      <span class="spinner"></span>▶ Start All
+    </button>
+    <button class="btn danger" onclick="stopAll()">
+      <span class="spinner"></span>◼ Stop All
+    </button>
+    <button class="btn success" onclick="smokeTest(this)">
+      <span class="spinner"></span>🧪 Smoke Test
+    </button>
+    <button class="btn" onclick="generateCaptures(this)">
+      <span class="spinner"></span>📡 Generate Captures
+    </button>
+    <button class="btn" onclick="openChargelab()">📖 Charge Lab</button>
+    <button class="btn" onclick="installDeps(this)">
+      <span class="spinner"></span>📦 Install Deps
+    </button>
+  </div>
+
+  <!-- Environment Configuration -->
+  <div class="panel" id="panel-env">
+    <div class="panel-header" onclick="togglePanel('panel-env')">
+      <h2>⚙️ Environment Config</h2>
+      <span class="toggle">▼</span>
+    </div>
+    <div class="panel-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.78rem">
+        <label style="color:var(--text-dim)">CP_ID<input id="envCpId" value="CS001" style="width:100%;margin-top:2px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.78rem"></label>
+        <label style="color:var(--text-dim)">NUM_CONNECTORS<input id="envNumConn" value="2" type="number" min="1" max="10" style="width:100%;margin-top:2px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.78rem"></label>
+        <label style="color:var(--text-dim)">CONNECTOR_TYPE<select id="envConnType" style="width:100%;margin-top:2px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.78rem"><option>CCS2/Type2</option><option>CHAdeMO/Type1</option><option>Type2</option><option>Type1</option><option>CCS1</option></select></label>
+        <label style="color:var(--text-dim)">TARIFF (€/kWh)<input id="envTariff" value="0.30" type="number" step="0.01" min="0" style="width:100%;margin-top:2px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.78rem"></label>
+        <label style="color:var(--text-dim)">SPEED_FACTOR<input id="envSpeed" value="5" type="number" min="1" max="50" style="width:100%;margin-top:2px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.78rem"></label>
+        <label style="color:var(--text-dim)">HEARTBEAT_INTERVAL<input id="envHb" value="60" type="number" min="5" style="width:100%;margin-top:2px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.78rem"></label>
+      </div>
+      <div style="margin-top:8px;font-size:0.7rem;color:var(--text-dim)">These values are sent as environment variables when starting simulators.</div>
+    </div>
+  </div>
+
+  <!-- Simulator Cards -->
+  <div class="sim-grid" id="sim-grid"></div>
+
+  <!-- System Check -->
+  <div class="panel" id="panel-check">
+    <div class="panel-header" onclick="togglePanel('panel-check')">
+      <h2>🔍 System Check</h2>
+      <span class="toggle">▼</span>
+    </div>
+    <div class="panel-body">
+      <button class="btn" onclick="runCheck(this)" style="margin-bottom:1rem">
+        <span class="spinner"></span>Run Check
+      </button>
+      <div class="check-grid" id="check-results"></div>
+    </div>
+  </div>
+
+  <!-- Logs -->
+  <div class="panel" id="panel-logs">
+    <div class="panel-header" onclick="togglePanel('panel-logs')">
+      <h2>📋 Live Logs</h2>
+      <span class="toggle">▼</span>
+    </div>
+    <div class="panel-body">
+      <div class="log-tabs" id="log-tabs">
+        <button class="log-tab active" data-sim="csms" onclick="switchLog('csms',this)">CSMS</button>
+        <button class="log-tab" data-sim="station" onclick="switchLog('station',this)">Station</button>
+        <button class="log-tab" data-sim="ev" onclick="switchLog('ev',this)">EV</button>
+      </div>
+      <div class="log-viewer" id="log-viewer"><div class="log-line" style="color:var(--text-dim)">Select a simulator and click refresh...</div></div>
+      <button class="btn" onclick="refreshLogs()" style="margin-top:.6rem">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Architecture -->
+  <div class="panel collapsed" id="panel-arch">
+    <div class="panel-header" onclick="togglePanel('panel-arch')">
+      <h2>🏗 Architecture</h2>
+      <span class="toggle">▼</span>
+    </div>
+    <div class="panel-body">
+      <div class="arch-diagram"><span class="gr">🚗 EV Simulator</span>          <span class="hl">🔌 Station Sim</span>         <span class="yl">🏢 CSMS Sim</span>
+┌──────────────┐    ┌──────────────┐   ┌───────────┐
+│ Battery/BMS  │    │ Power Module │   │ Auth DB   │
+│ EVCC         │◄──►│ SECC         │   │ Tx Mgmt   │
+│  └ ISO 15118 │ V2G│  └ ISO 15118 │   │ Billing   │
+│  └ SLAC      │◄──►│  └ SLAC      │   │ Profiles  │
+│  └ IEC 61851 │◄──►│  └ IEC 61851 │   │           │
+└──────────────┘    └──────┬───────┘   └─────┬─────┘
+  Port <span class="hl">8081</span>                 │  OCPP 1.6J  │
+                            └────────────┘
+                      Port <span class="hl">8080</span>      Port <span class="hl">9001</span>
+
+<span class="yl">Protocol Stack</span>          <span class="yl">Captures</span>
+├ IEC 61851 (pilot)   ├ slac_handshake.pcap
+├ SLAC (HomePlug)     ├ iso15118_dc_session.pcap
+├ ISO 15118-2 (V2G)   ├ iso15118_ac/pnc.pcap
+├ V2GTP framing       ├ full_dc_session.pcap
+└ pcap writer         └ iec61851_*.csv
+
+<span class="gr">Charge Lab v8.0.0</span> — 417KB standalone HTML
+58 demos · 240 FAQ · 294 quiz · 3 langs · 9 themes</div>
+    </div>
+  </div>
+
+  <!-- Smoke Test Results -->
+  <div class="panel collapsed" id="panel-test">
+    <div class="panel-header" onclick="togglePanel('panel-test')">
+      <h2>🧪 Smoke Test Results</h2>
+      <span class="toggle">▼</span>
+    </div>
+    <div class="panel-body">
+      <div class="test-results" id="test-results">
+        <div class="test-step pending">Run a smoke test to see results...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+const WS_URL = `ws://${location.hostname}:7001`;
+let currentLogSim = 'csms';
+let pollTimer = null;
+let ws = null;
+let wsRetries = 0;
+
+// ── API Helpers ──
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  return r.json();
+}
+
+// ── WebSocket (live updates, replaces polling) ──
+function connectWS() {
+  try {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => {
+      wsRetries = 0;
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      ws.send(JSON.stringify({ cmd: 'subscribe', topics: ['status', 'logs'] }));
+    };
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'status' && msg.sims) renderSims(msg.sims);
+        if (msg.type === 'log' && msg.sim === currentLogSim) {
+          if (msg.lines) msg.lines.forEach(l => appendLogLine(l));
+          else if (msg.line) appendLogLine(msg.line);
+        }
+      } catch {}
+    };
+    ws.onclose = () => {
+      ws = null;
+      wsRetries++;
+      if (!pollTimer) pollTimer = setInterval(refreshStatus, 3000);
+      setTimeout(connectWS, Math.min(2000 * wsRetries, 15000));
+    };
+    ws.onerror = () => ws?.close();
+  } catch { if (!pollTimer) pollTimer = setInterval(refreshStatus, 3000); }
+}
+
+function appendLogLine(line) {
+  const viewer = document.getElementById('log-viewer');
+  if (!viewer) return;
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.textContent = line;
+  viewer.appendChild(div);
+  if (viewer.children.length > 500) viewer.removeChild(viewer.firstChild);
+  viewer.scrollTop = viewer.scrollHeight;
+}
+
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+function setLoading(btn, loading) {
+  if (!btn) return;
+  if (loading) btn.classList.add('loading');
+  else btn.classList.remove('loading');
+}
+
+// ── Status Polling ──
+async function refreshStatus() {
+  try {
+    const data = await api('GET', '/api/status');
+    renderSims(data.sims);
+    if(data.version) document.getElementById('versionBadge').textContent='v'+data.version;
+    if(data.platform) document.getElementById('platform').textContent=data.platform;
+    updateClock();
+  } catch (e) { /* offline */ }
+}
+
+function renderSims(sims) {
+  const grid = document.getElementById('sim-grid');
+  grid.innerHTML = '';
+  for (const [id, s] of Object.entries(sims)) {
+    const running = s.running;
+    const ports = Object.entries(s.ports_status).map(([p, open]) =>
+      `<span class="port-tag ${open ? 'open' : ''}">${open ? '●' : '○'} :${p}</span>`
+    ).join('');
+
+    grid.innerHTML += `
+      <div class="sim-card ${running ? 'running' : 'stopped'}">
+        <div class="sim-top">
+          <div class="sim-title">
+            <span class="sim-icon">${s.icon}</span>
+            <span class="sim-name">${s.name}</span>
+          </div>
+          <span class="sim-status ${running ? 'on' : 'off'}">${running ? '● Running' : '○ Stopped'}</span>
+        </div>
+        <div class="sim-desc">${s.description}</div>
+        <div class="sim-ports">${ports}</div>
+        <div class="sim-actions">
+          ${running
+            ? `<button class="sim-btn stop" onclick="stopSim('${id}',this)">◼ Stop</button>
+               <a class="sim-btn open" href="http://localhost:${s.ui_port}" target="_blank">↗ Open UI</a>`
+            : `<button class="sim-btn start" onclick="startSim('${id}',this)">▶ Start</button>`
+          }
+          <button class="sim-btn logs" onclick="switchLog('${id}');showPanel('panel-logs')">📋 Logs</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}
+
+// ── Actions ──
+async function startSim(id, btn) {
+  setLoading(btn, true);
+  const r = await api('POST', '/api/start', { sim: id, env: getEnvConfig() });
+  toast(r.ok ? `${id} started` : `Failed: ${r.error}`, r.ok ? 'success' : 'error');
+  await refreshStatus();
+  setLoading(btn, false);
+}
+
+async function stopSim(id, btn) {
+  setLoading(btn, true);
+  await api('POST', '/api/stop', { sim: id });
+  toast(`${id} stopped`);
+  await refreshStatus();
+  setLoading(btn, false);
+}
+
+function getEnvConfig() {
+  return {
+    CP_ID: document.getElementById('envCpId').value,
+    NUM_CONNECTORS: document.getElementById('envNumConn').value,
+    CONNECTOR_TYPE: document.getElementById('envConnType').value,
+    TARIFF_PER_KWH: document.getElementById('envTariff').value,
+    SPEED_FACTOR: document.getElementById('envSpeed').value,
+    HEARTBEAT_INTERVAL: document.getElementById('envHb').value,
+  };
+}
+
+async function startAll() {
+  const btn = document.querySelector('.btn.primary');
+  setLoading(btn, true);
+  toast('Starting CSMS → Station → EV...');
+  await api('POST', '/api/start', { sim: 'all', env: getEnvConfig() });
+  toast('All simulators started!');
+  await refreshStatus();
+  setLoading(btn, false);
+}
+
+async function stopAll() {
+  const btn = document.querySelector('.btn.danger');
+  setLoading(btn, true);
+  await api('POST', '/api/stop', { sim: 'all' });
+  toast('All stopped');
+  await refreshStatus();
+  setLoading(btn, false);
+}
+
+async function smokeTest(btn) {
+  setLoading(btn, true);
+  showPanel('panel-test');
+  const tr = document.getElementById('test-results');
+  tr.innerHTML = '<div class="test-step pending">Running smoke test...</div>';
+  try {
+    const r = await api('POST', '/api/smoke-test');
+    tr.innerHTML = '';
+    for (const step of r.results) {
+      const ok = step.ok;
+      tr.innerHTML += `<div class="test-step ${ok ? 'pass' : 'fail'}">
+        ${ok ? '✓' : '✗'} ${step.step}
+        <span style="margin-left:auto;font-size:.72rem;opacity:.7">${typeof step.detail === 'string' ? step.detail : ''}</span>
+      </div>`;
+    }
+    const passed = r.results.filter(s => s.ok).length;
+    toast(`Smoke test: ${passed}/${r.results.length} passed`, passed === r.results.length ? 'success' : 'error');
+  } catch (e) {
+    tr.innerHTML = `<div class="test-step fail">✗ Error: ${e.message}</div>`;
+  }
+  setLoading(btn, false);
+  await refreshStatus();
+}
+
+async function generateCaptures(btn) {
+  setLoading(btn, true);
+  toast('Generating protocol captures...');
+  const r = await api('POST', '/api/captures');
+  if (r.ok) {
+    toast('Captures generated! Check captures/ folder');
+  } else {
+    toast('Generation failed: ' + (r.error || r.stderr), 'error');
+  }
+  setLoading(btn, false);
+}
+
+function openChargelab() {
+  window.open('ocpp-charge-lab/index.html', '_blank');
+}
+
+async function installDeps(btn) {
+  setLoading(btn, true);
+  toast('Installing dependencies...');
+  try {
+    const r = await api('POST', '/api/install');
+    toast(r.ok ? 'Dependencies installed!' : 'Install failed: ' + (r.error || r.stderr), r.ok ? 'success' : 'error');
+  } catch (e) { toast('Install error: ' + e.message, 'error'); }
+  setLoading(btn, false);
+}
+
+// ── System Check ──
+async function runCheck(btn) {
+  setLoading(btn, true);
+  const data = await api('GET', '/api/check');
+  const el = document.getElementById('check-results');
+
+  // Platform badge
+  document.getElementById('platform').textContent = `${data.platform.os} · Python ${data.python.version}`;
+
+  let html = '';
+
+  // Python
+  html += `<div class="check-group"><h3>Runtime</h3>`;
+  html += checkItem(data.python.ok, `Python ${data.python.version}`);
+  html += checkItem(data.docker, 'Docker', !data.docker ? 'warn' : null);
+  html += `</div>`;
+
+  // Packages
+  html += `<div class="check-group"><h3>Packages</h3>`;
+  for (const [pkg, ok] of Object.entries(data.packages)) {
+    html += checkItem(ok, pkg);
+  }
+  html += `</div>`;
+
+  // Apps
+  html += `<div class="check-group"><h3>Apps</h3>`;
+  for (const [name, info] of Object.entries(data.apps)) {
+    html += checkItem(info.exists, `${name} (${info.lines} lines)`);
+  }
+  html += `</div>`;
+
+  // Captures
+  html += `<div class="check-group"><h3>Captures</h3>`;
+  html += checkItem(data.captures.pcap > 0, `${data.captures.pcap} pcap files`, data.captures.pcap === 0 ? 'warn' : null);
+  html += checkItem(data.captures.csv > 0, `${data.captures.csv} CSV traces`, data.captures.csv === 0 ? 'warn' : null);
+  html += `</div>`;
+
+  el.innerHTML = html;
+  setLoading(btn, false);
+}
+
+function checkItem(ok, label, override) {
+  const cls = override || (ok ? 'ok' : 'fail');
+  const icon = cls === 'ok' ? '✓' : cls === 'warn' ? '!' : '✗';
+  return `<div class="check-item check-${cls}"><span class="check-icon">${icon}</span>${label}</div>`;
+}
+
+// ── Logs ──
+function switchLog(sim, tab) {
+  currentLogSim = sim;
+  document.querySelectorAll('.log-tab').forEach(t => t.classList.remove('active'));
+  if (tab) tab.classList.add('active');
+  else document.querySelector(`.log-tab[data-sim="${sim}"]`)?.classList.add('active');
+  refreshLogs();
+}
+
+async function refreshLogs() {
+  try {
+    const data = await api('GET', `/api/logs/${currentLogSim}?lines=100`);
+    const viewer = document.getElementById('log-viewer');
+    if (data.logs.length === 0) {
+      viewer.innerHTML = '<div class="log-line" style="color:var(--text-dim)">No logs yet. Start the simulator first.</div>';
+    } else {
+      viewer.innerHTML = data.logs.map(l =>
+        `<div class="log-line">${escHtml(l)}</div>`
+      ).join('');
+      viewer.scrollTop = viewer.scrollHeight;
+    }
+  } catch (e) { /* offline */ }
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Panels ──
+function togglePanel(id) {
+  document.getElementById(id).classList.toggle('collapsed');
+}
+function showPanel(id) {
+  document.getElementById(id).classList.remove('collapsed');
+}
+
+// ── Init ──
+(async function init() {
+  await refreshStatus();
+  connectWS();  // WS for live updates, falls back to polling
+  if (!ws || ws.readyState !== 1) pollTimer = setInterval(refreshStatus, 3000);
+  setInterval(updateClock, 1000);
+  runCheck(null);
+})();
+</script>
+</body>
+</html>

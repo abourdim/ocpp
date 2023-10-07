@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>USER-GUIDE</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#22d3ee;--green:#34d399;--yellow:#fbbf24;--radius:8px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.7;padding:40px 20px;max-width:900px;margin:0 auto}
+h1{font-size:1.8rem;color:var(--accent);margin-bottom:8px}
+h2{font-size:1.2rem;color:var(--accent);margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h3{font-size:1rem;color:var(--green);margin:18px 0 6px}
+p{margin-bottom:10px}
+code{background:var(--bg3);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:0.85rem;color:var(--yellow)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;overflow-x:auto;margin:10px 0;font-family:monospace;font-size:0.82rem;line-height:1.5;color:var(--text)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:0.85rem}
+th,td{padding:6px 10px;border:1px solid var(--border);text-align:left}
+th{background:var(--bg2);color:var(--accent);font-weight:600}
+hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+strong{color:var(--green)}
+a{color:var(--accent)}
+</style>
+
+</head>
+<body>
+<h1>بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</h1>
+
+<h1>📖 User Guide — v3.0</h1>
+
+<h2>CSMS Simulator (Central System)</h2>
+
+<p>The CSMS is the brain of the charging network. It handles authentication, transaction management, and sends commands to charge points.</p>
+
+<h3>Features</h3>
+<p>- <strong>Multi-CP support</strong>: Multiple stations connect simultaneously</p>
+<p>- <strong>Authorization</strong>: ID tag database with Accepted/Blocked/Expired/Invalid states</p>
+<p>- <strong>Transactions</strong>: Start/stop tracking with meter values and timestamps</p>
+<p>- <strong>CDRs</strong>: Charge Detail Records generated on every StopTransaction — energy, duration, cost data</p>
+<p>- <strong>Charging Profiles</strong>: Push TxDefaultProfile, TxProfile, ChargePointMaxProfile with schedule periods</p>
+<p>- <strong>Reservations</strong>: Reserve connectors for specific tags with expiry times</p>
+<p>- <strong>Local Auth Lists</strong>: Push tag lists (Full/Differential) so stations can authorize offline</p>
+<p>- <strong>Firmware/Diagnostics</strong>: Trigger firmware updates and diagnostic uploads</p>
+<p>- <strong>Remote Commands</strong>: RemoteStart, RemoteStop, Reset (Soft/Hard), UnlockConnector, TriggerMessage</p>
+<p>- <strong>Configuration</strong>: Get/Change any OCPP configuration key</p>
+
+<h3>UI (http://localhost:9001)</h3>
+<p>8-tab dashboard: Overview (stats + CP cards), Commands, Profiles, Reservations, Auth & Local List, Firmware & Diag, CDRs, Logs. All operations have dedicated forms. WebSocket live updates on port 9002.</p>
+
+<h3>Key Endpoints</h3>
+<table>
+<tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr>
+<tr><td>/api/state</td><td>GET</td><td>All CPs, connectors, transactions</td></tr>
+<tr><td>/api/remote-start</td><td>POST</td><td>Start charging remotely</td></tr>
+<tr><td>/api/remote-stop</td><td>POST</td><td>Stop charging remotely</td></tr>
+<tr><td>/api/set-profile</td><td>POST</td><td>Push charging profile</td></tr>
+<tr><td>/api/clear-profile</td><td>POST</td><td>Remove profile</td></tr>
+<tr><td>/api/composite-schedule</td><td>POST</td><td>Get effective schedule</td></tr>
+<tr><td>/api/reserve</td><td>POST</td><td>Reserve connector</td></tr>
+<tr><td>/api/cancel-reservation</td><td>POST</td><td>Cancel reservation</td></tr>
+<tr><td>/api/send-local-list</td><td>POST</td><td>Push local auth list</td></tr>
+<tr><td>/api/update-firmware</td><td>POST</td><td>Trigger firmware update</td></tr>
+<tr><td>/api/get-diagnostics</td><td>POST</td><td>Request diagnostics upload</td></tr>
+<tr><td>/api/cdrs</td><td>GET</td><td>All charge detail records</td></tr>
+<tr><td>/api/meter-history</td><td>GET</td><td>Meter value history per CP</td></tr>
+<tr><td>/api/add-tag</td><td>POST</td><td>Add/modify auth tag</td></tr>
+<tr><td>/api/logs</td><td>GET</td><td>OCPP message log</td></tr>
+</table>
+
+<hr>
+
+<h2>Station Simulator (Charge Point)</h2>
+
+<p>The Station is an OCPP 1.6J client that connects to the CSMS and manages physical connectors.</p>
+
+<h3>Features</h3>
+<p>- <strong>2 Connectors</strong>: Independent state machines (Available → Preparing → Charging → Finishing)</p>
+<p>- <strong>Auto-Reconnect</strong>: Exponential backoff (1s → 60s max) with offline message queue</p>
+<p>- <strong>EV Bridge</strong>: Reads real SoC from EV Simulator for accurate MeterValues</p>
+<p>- <strong>Composite Schedules</strong>: Enforces power limits from stacked charging profiles</p>
+<p>- <strong>Offline Queue</strong>: Queues StartTransaction, StopTransaction, MeterValues when disconnected; replays on reconnect</p>
+<p>- <strong>Fault Injection</strong>: 5 fault types → sets connector to Faulted, sends StatusNotification with error code</p>
+<p>- <strong>Reservations</strong>: Handles ReserveNow/CancelReservation, enforces reserved tag on StartTransaction</p>
+<p>- <strong>Local Auth</strong>: Caches SendLocalList for offline authorization</p>
+<p>- <strong>Firmware</strong>: Simulates download/install cycle with status notifications</p>
+<p>- <strong>Diagnostics</strong>: Simulates upload with status notifications</p>
+
+<h3>UI (http://localhost:8080)</h3>
+<p>Two-column layout: connectors + info grid on left, controls on right. Fault injection panel with 5 faults + clear. Live connector status with meter readings during charging. WebSocket updates on port 8083.</p>
+
+<h3>Key Endpoints</h3>
+<table>
+<tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr>
+<tr><td>/api/state</td><td>GET</td><td>CP ID, connection, connectors, faults, queue size</td></tr>
+<tr><td>/api/connect</td><td>POST</td><td>Connect to CSMS</td></tr>
+<tr><td>/api/disconnect</td><td>POST</td><td>Disconnect</td></tr>
+<tr><td>/api/start</td><td>POST</td><td>Start transaction {connectorId, idTag}</td></tr>
+<tr><td>/api/stop</td><td>POST</td><td>Stop transaction {connectorId}</td></tr>
+<tr><td>/api/fault</td><td>POST</td><td>Inject/clear fault</td></tr>
+<tr><td>/api/logs</td><td>GET</td><td>Message log</td></tr>
+</table>
+
+<hr>
+
+<h2>EV Simulator</h2>
+
+<p>The EV simulates a real electric vehicle with battery physics and optional bridge to the Station.</p>
+
+<h3>Features</h3>
+<p>- <strong>7 Built-in Presets</strong>: tesla_model3_lr (75kWh/250kW), nissan_leaf_40 (40kWh/50kW), bmw_ix3 (74kWh/150kW), vw_id4 (77kWh/135kW), renault_zoe (52kWh/50kW), hyundai_ioniq5 (72.6kWh/220kW), byd_atto3 (60.5kWh/88kW)</p>
+<p>- <strong>Custom Presets</strong>: Add any vehicle via API with name, capacity, maxAc, maxDc, voltage</p>
+<p>- <strong>Battery Physics</strong>: DC taper curve (full power to 80% SoC, then linear taper to target), voltage/current simulation, thermal model</p>
+<p>- <strong>Thermal Model</strong>: Temperature rises during charging, affects max accept power at extremes</p>
+<p>- <strong>Health Degradation</strong>: Battery health decreases slightly over charge cycles</p>
+<p>- <strong>Station Bridge</strong>: Plug-in auto-sends StartTransaction to Station, unplug auto-sends StopTransaction. Station reads real SoC for MeterValues.</p>
+<p>- <strong>Fault Injection</strong>: cable_fault, over_temp, comm_loss, bms_error — stops charging, reports to Station</p>
+
+<h3>UI (http://localhost:8081)</h3>
+<p>Battery visualization with fill level, SoC %, power bar. Stats grid (power kW, temp °C, health %). Detailed info: voltage, current, max accept, energy stored, session energy, capacity. Controls: plug AC/DC, presets dropdown, SoC/target sliders, bridge toggle, fault injection. WebSocket updates on port 8084.</p>
+
+<h3>Key Endpoints</h3>
+<table>
+<tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr>
+<tr><td>/api/state</td><td>GET</td><td>Battery state, charging, bridge, faults</td></tr>
+<tr><td>/api/plug-in</td><td>POST</td><td>Plug in {type: "AC"</td><td>"DC"}</td></tr>
+<tr><td>/api/unplug</td><td>POST</td><td>Unplug (auto-stop if bridge)</td></tr>
+<tr><td>/api/set-preset</td><td>POST</td><td>Switch vehicle model</td></tr>
+<tr><td>/api/set-soc</td><td>POST</td><td>Set starting SoC %</td></tr>
+<tr><td>/api/set-target</td><td>POST</td><td>Set target SoC %</td></tr>
+<tr><td>/api/add-custom-preset</td><td>POST</td><td>Add custom vehicle</td></tr>
+<tr><td>/api/fault</td><td>POST</td><td>Inject/clear fault</td></tr>
+<tr><td>/api/bridge</td><td>POST</td><td>Enable/disable bridge</td></tr>
+</table>
+
+<hr>
+
+<h2>Charge Lab (Educational App)</h2>
+
+<p>Interactive single-file HTML app for learning OCPP and EV charging protocols.</p>
+
+<h3>Sections</h3>
+<p>- <strong>Dashboard</strong>: Progress tracking, quick links, welcome</p>
+<p>- <strong>Demos</strong>: Step-through OCPP message flows (1.6 and 2.0.1) with payload inspection</p>
+<p>- <strong>Connector States</strong>: Interactive state machine with transition details</p>
+<p>- <strong>Reference</strong>: OCPP message catalog with field descriptions</p>
+<p>- <strong>FAQ</strong>: Searchable, filtered by topic</p>
+<p>- <strong>Glossary</strong>: EV/OCPP term definitions</p>
+<p>- <strong>Quiz</strong>: Randomized multiple-choice with spaced review</p>
+<p>- <strong>Learning Tracks</strong>: Guided paths (Beginner → Advanced → Expert)</p>
+<p>- <strong>Diagrams</strong>: State machines, security profiles, topology</p>
+<p>- <strong>Composer</strong>: Build OCPP messages, format JSON, send to real CSMS</p>
+<p>- <strong>Live OCPP</strong>: WebSocket viewer for real-time CSMS messages</p>
+<p>- <strong>Bookmarks</strong>: Save any item for quick access</p>
+<p>- <strong>Badges</strong>: Achievement system based on progress</p>
+
+<h3>i18n</h3>
+<p>English, French (Français), Arabic (العربية) with RTL support.</p>
+
+<h3>Accessibility</h3>
+<p>ARIA labels on navigation, search, language selector, editor. Role attributes on nav, main, tabs.</p>
+
+<hr>
+
+<h2>Launchers</h2>
+
+<h3>Web Launcher (http://localhost:7000)</h3>
+<p>Browser dashboard with WebSocket live updates (port 7001). Start/stop/restart individual sims or all. Log viewer with streaming. Install dependencies button. Optional auth token via <code>AUTH_TOKEN</code> env var.</p>
+
+<h3>CLI Launcher (launch.sh)</h3>
+<p>18-option interactive menu: system check, install, start/stop sims, open UIs, view logs, smoke test, protocol captures, docs. Platform detection (Linux/macOS/WSL/MSYS2/Git Bash). <code>--version</code> flag.</p>
+
+<h3>PowerShell Launcher (launch.ps1)</h3>
+<p>Windows-native: <code>-Web</code>, <code>-All</code>, <code>-CSMS</code>, <code>-Station</code>, <code>-EV</code>, <code>-Captures</code>, <code>-Version</code>, <code>-Install</code>, <code>-Help</code>.</p>
+
+<h3>Docker Compose</h3>
+<p><code>docker compose up -d</code> starts CSMS → Station → EV with healthchecks and auto-connect. Environment variables in <code>docker-compose.yml</code>.</p>
+
+<hr>
+
+<h2>Protocol Stack</h2>
+
+<p>Library for generating Wireshark-compatible EV charging protocol captures.</p>
+
+<h3>Modules</h3>
+<p>- <strong>slac.py</strong> (342 lines): HomePlug AV SLAC handshake with CM_SET_KEY</p>
+<p>- <strong>iso15118.py</strong> (757 lines): ISO 15118-2 V2GTP — SDP discovery, TLS 1.2, AC/DC sessions, Plug & Charge, error scenarios (cable, EVSE shutdown, auth failure)</p>
+<p>- <strong>din70121.py</strong> (325 lines): DIN 70121 DC protocol — 12 message types, pre-ISO CCS</p>
+<p>- <strong>iec61851.py</strong> (346 lines): IEC 61851-1 pilot signal states A-F, PWM duty cycles</p>
+<p>- <strong>frames.py</strong> (269 lines): Ethernet, IPv4/IPv6, TCP, UDP, HomePlug, SDP, TLS frame builders</p>
+
+<h3>Captures (684 frames)</h3>
+<p>11 pcap files + 2 CSV files. Regenerate with <code>python3 -m protocol_common.generate_captures</code>.</p>
+
+<p>*بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ*</p>
+
+</body>
+</html>

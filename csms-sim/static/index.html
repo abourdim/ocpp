@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏢</text></svg>">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>🏢 CSMS Simulator v3.0</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#42a5f5;--green:#4caf50;--red:#f44336;--orange:#ff9800;--purple:#ba68c8;--yellow:#f0c040;--radius:8px;--font:system-ui,sans-serif;--mono:'SF Mono',Monaco,Consolas,monospace}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.header h1{font-size:1.1rem;color:var(--accent)}
+.header .sub{font-size:0.7rem;color:var(--text2)}
+.pill{font-size:0.72rem;padding:3px 10px;border-radius:20px;font-weight:600}
+.pill.on{background:rgba(76,175,80,0.15);color:var(--green)}
+.pill.off{background:rgba(244,67,54,0.15);color:var(--red)}
+.main{padding:16px;max-width:1500px;margin:0 auto}
+.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:8px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-size:0.8rem;color:var(--text2);transition:all 0.15s}
+.tab:hover{border-color:var(--accent);color:var(--text)}
+.tab.active{background:rgba(66,165,245,0.15);border-color:var(--accent);color:var(--accent)}
+.section{display:none}.section.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.panel h2{font-size:0.85rem;color:var(--accent);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.cp-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.cp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cp-name{font-weight:600;font-size:0.95rem;color:var(--yellow)}
+.conn-badge{font-size:0.7rem;padding:3px 10px;border-radius:4px;font-family:var(--mono);display:inline-block;margin:2px}
+.conn-badge.Available{background:rgba(76,175,80,0.15);color:var(--green)}
+.conn-badge.Charging{background:rgba(66,165,245,0.15);color:var(--accent)}
+.conn-badge.Preparing,.conn-badge.Finishing{background:rgba(255,193,7,0.15);color:var(--yellow)}
+.conn-badge.Faulted{background:rgba(244,67,54,0.15);color:var(--red)}
+.conn-badge.Reserved{background:rgba(186,104,200,0.15);color:var(--purple)}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:0.68rem;color:var(--text2);margin-bottom:2px;text-transform:uppercase}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:0.82rem;padding:6px 8px;border-radius:4px;font-family:var(--font)}
+.field input:focus,.field select:focus{border-color:var(--accent);outline:none}
+.btn{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:0.75rem;padding:6px 14px;border-radius:4px;cursor:pointer;transition:all 0.15s;font-family:var(--font)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.log-area{background:var(--bg);border:1px solid var(--border);border-radius:4px;height:300px;overflow-y:auto;font-family:var(--mono);font-size:0.7rem;padding:8px}
+.log-entry{padding:2px 0;border-bottom:1px solid rgba(46,51,69,0.3);word-break:break-all}
+.cdr-row{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px;margin-bottom:6px;font-size:0.78rem;display:flex;gap:12px;flex-wrap:wrap}
+.cdr-row .label{color:var(--text2);font-size:0.68rem}
+.cdr-row .val{font-family:var(--mono);font-weight:600}
+.stat{text-align:center;padding:12px}
+.stat .num{font-size:2rem;font-weight:700;font-family:var(--mono)}
+.stat .label{font-size:0.7rem;color:var(--text2);margin-top:4px}
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 20px;border-radius:var(--radius);font-size:0.82rem;z-index:99;opacity:0;transition:opacity 0.3s}
+.toast.show{opacity:1}
+.toast.ok{background:rgba(76,175,80,0.9);color:#fff}
+.toast.err{background:rgba(244,67,54,0.9);color:#fff}
+@media(max-width:900px){.grid,.grid3{grid-template-columns:1fr}}
+@media(max-width:600px){.header{flex-direction:column;gap:8px} .tabs{flex-wrap:wrap} .tab{font-size:0.7rem;padding:6px 8px} .btn-row{flex-wrap:wrap} .cdr-row{flex-direction:column;gap:4px} .panel{padding:12px} body{padding:8px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>🏢 CSMS Simulator v3.0</h1><div class="sub">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ · OCPP 1.6J Central System</div></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="pill on" id="cpCount">0 CPs</span>
+    <span class="pill" id="cdrCount" style="background:rgba(186,104,200,0.15);color:var(--purple)">0 CDRs</span>
+    <span style="font-size:0.7rem;color:var(--text2)" id="clock"></span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('overview')">📊 Overview</div>
+    <div class="tab" onclick="showTab('commands')">⚡ Commands</div>
+    <div class="tab" onclick="showTab('profiles')">📈 Profiles</div>
+    <div class="tab" onclick="showTab('reservations')">🅿 Reservations</div>
+    <div class="tab" onclick="showTab('auth')">🔑 Auth & Local List</div>
+    <div class="tab" onclick="showTab('firmware')">🔧 Firmware & Diag</div>
+    <div class="tab" onclick="showTab('cdrs')">💰 CDRs</div>
+    <div class="tab" onclick="showTab('meters')">📊 Meters</div>
+    <div class="tab" onclick="showTab('ocpp-msgs')">📡 OCPP Messages</div>
+    <div class="tab" onclick="showTab('logs')">📋 Logs</div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="section active" id="sec-overview">
+    <div class="grid3" id="stats-row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"></div>
+    <div class="panel"><h2>Connected Charge Points</h2><div id="cp-list"></div></div>
+  </div>
+
+  <!-- COMMANDS -->
+  <div class="section" id="sec-commands">
+    <div class="grid">
+      <div class="panel"><h2>Remote Start</h2>
+        <div class="field"><label>Charge Point</label><select id="cmdCp"></select></div>
+        <div class="field"><label>Connector</label><input type="number" id="cmdConn" value="1" min="1"></div>
+        <div class="field"><label>ID Tag</label><input type="text" id="cmdTag" value="TAG001"></div>
+        <button class="btn primary" onclick="remoteStart()">▶ Remote Start</button>
+      </div>
+      <div class="panel"><h2>Remote Stop</h2>
+        <div class="field"><label>Charge Point</label><select id="cmdCpStop"></select></div>
+        <div class="field"><label>Transaction ID</label><input type="number" id="cmdTxId" value="0"></div>
+        <button class="btn danger" onclick="remoteStop()">◼ Remote Stop</button>
+      </div>
+      <div class="panel"><h2>Reset</h2>
+        <div class="field"><label>Charge Point</label><select id="cmdCpReset"></select></div>
+        <div class="field"><label>Type</label><select id="cmdResetType"><option>Soft</option><option>Hard</option></select></div>
+        <button class="btn" onclick="doReset()">🔄 Reset</button>
+      </div>
+      <div class="panel"><h2>Trigger Message</h2>
+        <div class="field"><label>Charge Point</label><select id="cmdCpTrigger"></select></div>
+        <div class="field"><label>Message</label><select id="cmdTriggerMsg">
+          <option>StatusNotification</option><option>MeterValues</option><option>Heartbeat</option>
+          <option>BootNotification</option><option>DiagnosticsStatusNotification</option><option>FirmwareStatusNotification</option>
+        </select></div>
+        <button class="btn" onclick="triggerMsg()">📡 Trigger</button>
+      </div>
+      <div class="panel"><h2>Unlock Connector</h2>
+        <div class="field"><label>Charge Point</label><select id="cmdCpUnlock"></select></div>
+        <div class="field"><label>Connector</label><input type="number" id="cmdUnlockConn" value="1" min="1"></div>
+        <button class="btn" onclick="unlockConn()">🔓 Unlock</button>
+      </div>
+      <div class="panel"><h2>Configuration</h2>
+        <div class="field"><label>Charge Point</label><select id="cmdCpCfg"></select></div>
+        <div class="field"><label>Key</label><input type="text" id="cmdCfgKey" value="HeartbeatInterval"></div>
+        <div class="field"><label>Value (for change)</label><input type="text" id="cmdCfgVal" value="60"></div>
+        <div class="btn-row">
+          <button class="btn" onclick="getConfig()">📖 Get</button>
+          <button class="btn primary" onclick="changeConfig()">✏️ Change</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILES -->
+  <div class="section" id="sec-profiles">
+    <div class="grid">
+      <div class="panel"><h2>Set Charging Profile</h2>
+        <div class="field"><label>Charge Point</label><select id="profCp"></select></div>
+        <div class="field"><label>Connector ID (0=all)</label><input type="number" id="profConn" value="0" min="0"></div>
+        <div class="field"><label>Profile ID</label><input type="number" id="profId" value="1"></div>
+        <div class="field"><label>Purpose</label><select id="profPurpose">
+          <option>TxDefaultProfile</option><option>TxProfile</option><option>ChargePointMaxProfile</option>
+        </select></div>
+        <div class="field"><label>Rate Unit</label><select id="profUnit"><option>A</option><option>W</option></select></div>
+        <div class="field"><label>Limit</label><input type="number" id="profLimit" value="16" step="0.1"></div>
+        <button class="btn primary" onclick="setProfile()">📈 Set Profile</button>
+      </div>
+      <div class="panel"><h2>Manage Profiles</h2>
+        <div class="field"><label>Charge Point</label><select id="profCpClear"></select></div>
+        <div class="field"><label>Profile ID</label><input type="number" id="profClearId" value="1"></div>
+        <button class="btn danger" onclick="clearProfile()">🗑 Clear Profile</button>
+        <hr style="border-color:var(--border);margin:12px 0">
+        <div class="field"><label>Connector</label><input type="number" id="profSchedConn" value="1" min="1"></div>
+        <div class="field"><label>Duration (s)</label><input type="number" id="profSchedDur" value="86400"></div>
+        <button class="btn" onclick="getSchedule()">📊 Get Composite Schedule</button>
+        <div id="schedResult" style="margin-top:8px;font-family:var(--mono);font-size:0.75rem;color:var(--text2);white-space:pre-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESERVATIONS -->
+  <div class="section" id="sec-reservations">
+    <div class="grid">
+      <div class="panel"><h2>Reserve Now</h2>
+        <div class="field"><label>Charge Point</label><select id="resCp"></select></div>
+        <div class="field"><label>Connector</label><input type="number" id="resConn" value="1" min="1"></div>
+        <div class="field"><label>ID Tag</label><input type="text" id="resTag" value="RES_TAG"></div>
+        <div class="field"><label>Minutes</label><input type="number" id="resMin" value="30" min="1"></div>
+        <button class="btn primary" onclick="reserveNow()">🅿 Reserve</button>
+      </div>
+      <div class="panel"><h2>Cancel Reservation</h2>
+        <div class="field"><label>Charge Point</label><select id="resCpCancel"></select></div>
+        <div class="field"><label>Reservation ID</label><input type="number" id="resCancelId" value="1"></div>
+        <button class="btn danger" onclick="cancelRes()">❌ Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH -->
+  <div class="section" id="sec-auth">
+    <div class="grid">
+      <div class="panel"><h2>Add/Modify ID Tag</h2>
+        <div class="field"><label>ID Tag</label><input type="text" id="authTag" value="NEW_TAG"></div>
+        <div class="field"><label>Status</label><select id="authStatus">
+          <option>Accepted</option><option>Blocked</option><option>Expired</option><option>Invalid</option>
+        </select></div>
+        <button class="btn primary" onclick="addTag()">🔑 Add Tag</button>
+      </div>
+      <div class="panel"><h2>Send Local List</h2>
+        <div class="field"><label>Charge Point</label><select id="llCp"></select></div>
+        <div class="field"><label>Version</label><input type="number" id="llVer" value="1" min="1"></div>
+        <div class="field"><label>Update Type</label><select id="llType"><option>Full</option><option>Differential</option></select></div>
+        <div class="field"><label>Tags (comma-separated)</label><input type="text" id="llTags" value="TAG001,TAG002,LOCAL01"></div>
+        <button class="btn primary" onclick="sendLocalList()">📤 Send Local List</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIRMWARE -->
+  <div class="section" id="sec-firmware">
+    <div class="grid">
+      <div class="panel"><h2>Update Firmware</h2>
+        <div class="field"><label>Charge Point</label><select id="fwCp"></select></div>
+        <div class="field"><label>Firmware URL</label><input type="text" id="fwUrl" value="https://firmware.example.com/v2.1.bin"></div>
+        <button class="btn primary" onclick="updateFw()">⬆️ Update Firmware</button>
+      </div>
+      <div class="panel"><h2>Get Diagnostics</h2>
+        <div class="field"><label>Charge Point</label><select id="diagCp"></select></div>
+        <div class="field"><label>Upload URL</label><input type="text" id="diagUrl" value="ftp://diagnostics.example.com/upload"></div>
+        <button class="btn" onclick="getDiag()">📥 Get Diagnostics</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CDRs -->
+  <div class="section" id="sec-cdrs">
+    <div class="panel">
+      <h2>Charge Detail Records</h2>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+        <label style="font-size:0.75rem;color:var(--text2)">Tariff:</label>
+        <input type="number" id="tariffRate" value="0.30" step="0.01" min="0" onchange="updateTariff()" style="width:70px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.8rem">
+        <select id="tariffCurrency" onchange="updateTariff()" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:4px;font-size:0.8rem">
+          <option value="EUR">EUR €</option><option value="USD">USD $</option><option value="GBP">GBP £</option><option value="SAR">SAR ﷼</option>
+        </select>
+        <button class="btn primary" onclick="refreshCDRs()" style="font-size:0.75rem">🔄 Refresh</button>
+        <button class="btn" onclick="exportCDRsCsv()" style="font-size:0.75rem">📥 Export CSV</button>
+      </div>
+      <div id="cdr-list"><div style="color:var(--text2)">No CDRs yet</div></div>
+    </div>
+  </div>
+
+  <!-- METERS -->
+  <div class="section" id="sec-meters">
+    <div class="panel">
+      <h2>📊 Meter Value History</h2>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <select id="meterCp" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:4px;font-size:0.8rem"></select>
+        <button class="btn primary" onclick="refreshMeters()">🔄 Load Meters</button>
+      </div>
+      <div id="meter-list" style="max-height:500px;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- OCPP Messages -->
+  <div class="section" id="sec-ocpp-msgs">
+    <div class="panel">
+      <h2>📡 OCPP Messages</h2>
+      <div class="btn-row" style="margin-bottom:8px"><button class="btn" onclick="clearOcppMsgs()">🗑 Clear</button><label style="font-size:0.75rem;color:var(--text2);display:flex;align-items:center;gap:4px"><input type="checkbox" id="ocppAutoScroll" checked> Auto-scroll</label></div>
+      <div id="ocpp-msg-list" style="max-height:500px;overflow-y:auto;font-family:var(--mono);font-size:0.72rem;background:var(--bg3);border-radius:6px;padding:8px;border:1px solid var(--border)">
+        <div style="color:var(--text2)">Waiting for OCPP messages...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGS -->
+  <div class="section" id="sec-logs">
+    <div class="panel">
+      <h2>System Logs</h2>
+      <div class="btn-row" style="margin-bottom:8px"><button class="btn" onclick="refreshLogs()">🔄 Refresh</button><button class="btn danger" onclick="document.getElementById('log-view').innerHTML=''">🗑 Clear</button></div>
+      <div class="log-area" id="log-view"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API='';
+let ws=null, state={};
+
+async function api(method,path,body){
+  const opts={method,headers:{'Content-Type':'application/json'}};
+  if(body)opts.body=JSON.stringify(body);
+  try{const r=await fetch(API+path,opts);return await r.json();}catch(e){return{error:e.message}}
+}
+
+function toast(msg,ok=true){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(ok?'ok':'err');setTimeout(()=>t.className='toast',3000)}
+
+function showTab(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function cpList(){return Object.keys(state.chargePoints||{})}
+function fillCpSelects(){
+  const ids=cpList();
+  document.querySelectorAll('select[id*="Cp"],select[id*="cp"],[id="profCp"],[id="profCpClear"],[id="resCp"],[id="resCpCancel"],[id="llCp"],[id="fwCp"],[id="diagCp"],[id="meterCp"]').forEach(sel=>{
+    const cur=sel.value; sel.innerHTML=ids.map(id=>`<option ${id===cur?'selected':''}>${esc(id)}</option>`).join('');
+  });
+}
+
+function renderState(){
+  const cps=state.chargePoints||{};
+  const cpArr=Object.entries(cps);
+  document.getElementById('cpCount').textContent=cpArr.length+' CPs';
+  document.getElementById('cdrCount').textContent=(state.cdrCount||0)+' CDRs';
+
+  // Stats
+  let totalTx=0,activeTx=0,totalEnergy=0;
+  cpArr.forEach(([id,cp])=>{
+    const txs=Object.values(cp.transactions||{});
+    totalTx+=txs.length;
+    activeTx+=txs.filter(t=>t.active).length;
+    txs.forEach(t=>{totalEnergy+=(t.meterStop||0)-(t.meterStart||0)});
+  });
+  // CDR-based totals
+  const cdrs=state.cdrs||[];
+  const cdrEnergy=cdrs.reduce((s,c)=>s+(c.energyWh||0),0);
+  const cdrCost=cdrs.reduce((s,c)=>s+(c.cost||0),0);
+  const avgKwh=cdrs.length?(cdrEnergy/cdrs.length/1000).toFixed(1):'0';
+  const displayEnergy=cdrEnergy>0?cdrEnergy:totalEnergy;
+  document.getElementById('stats-row').innerHTML=
+    `<div class="panel"><div class="stat"><div class="num" style="color:var(--accent)">${cpArr.length}</div><div class="label">Charge Points</div></div></div>`+
+    `<div class="panel"><div class="stat"><div class="num" style="color:var(--green)">${activeTx}</div><div class="label">Active Transactions</div></div></div>`+
+    `<div class="panel"><div class="stat"><div class="num" style="color:var(--purple)">${state.cdrCount||cdrs.length||0}</div><div class="label">CDRs Generated</div></div></div>`+
+    `<div class="panel"><div class="stat"><div class="num" style="color:var(--yellow)">${(displayEnergy/1000).toFixed(1)}</div><div class="label">Total Energy (kWh)</div></div></div>`+
+    `<div class="panel"><div class="stat"><div class="num" style="color:var(--green)">${cdrCost.toFixed(2)}</div><div class="label">Total Revenue</div></div></div>`+
+    `<div class="panel"><div class="stat"><div class="num" style="color:var(--blue)">${avgKwh}</div><div class="label">Avg Session (kWh)</div></div></div>`;
+
+  // CP cards
+  const list=document.getElementById('cp-list');
+  if(!cpArr.length){list.innerHTML='<div style="color:var(--text2);text-align:center;padding:30px">No charge points connected. Start a Station Simulator.</div>';return}
+  list.innerHTML=cpArr.map(([id,cp])=>{
+    const conns=Object.entries(cp.connectors||{}).map(([cid,c])=>
+      `<span class="conn-badge ${c.status||''}">⚡${cid}: ${c.status||'?'} ${c.status==='Charging'?'('+((c.meterWh||0)/1000).toFixed(1)+'kWh)':''}</span>`
+    ).join('');
+    const txs=Object.values(cp.transactions||{}).filter(t=>t.active);
+    const txInfo=txs.length?txs.map(t=>`Tx#${t.transactionId} [${t.idTag}]`).join(', '):'No active tx';
+    const hb=cp.lastHeartbeat?new Date(cp.lastHeartbeat).toLocaleTimeString():'—';
+    return `<div class="cp-card"><div class="cp-header"><span class="cp-name">${id}</span><span class="pill on">● Online</span></div>`+
+      `<div style="font-size:0.78rem;color:var(--text2);margin-bottom:6px">Last heartbeat: ${hb} · ${txInfo}</div>`+
+      `<div style="display:flex;gap:6px;flex-wrap:wrap">${conns}</div></div>`;
+  }).join('');
+  fillCpSelects();
+}
+
+// Commands
+async function remoteStart(){const r=await api('POST','/api/remote-start',{cpId:v('cmdCp'),connectorId:+v('cmdConn'),idTag:v('cmdTag')});toast(r.status||r.error,r.status==='Accepted')}
+async function remoteStop(){const r=await api('POST','/api/remote-stop',{cpId:v('cmdCpStop'),transactionId:+v('cmdTxId')});toast(r.status||r.error,r.status==='Accepted')}
+async function doReset(){const r=await api('POST','/api/reset',{cpId:v('cmdCpReset'),type:v('cmdResetType')});toast(r.status||r.error,r.status==='Accepted')}
+async function triggerMsg(){const r=await api('POST','/api/trigger',{cpId:v('cmdCpTrigger'),message:v('cmdTriggerMsg')});toast(r.status||r.error,r.status==='Accepted')}
+async function unlockConn(){const r=await api('POST','/api/unlock',{cpId:v('cmdCpUnlock'),connectorId:+v('cmdUnlockConn')});toast(r.status||r.error,r.status==='Unlocked')}
+async function getConfig(){const r=await api('POST','/api/get-config',{cpId:v('cmdCpCfg'),keys:[v('cmdCfgKey')]});toast(JSON.stringify(r),!r.error)}
+async function changeConfig(){const r=await api('POST','/api/change-config',{cpId:v('cmdCpCfg'),key:v('cmdCfgKey'),value:v('cmdCfgVal')});toast(r.status||r.error,r.status==='Accepted')}
+
+// Profiles
+async function setProfile(){
+  const r=await api('POST','/api/set-profile',{cpId:v('profCp'),connectorId:+v('profConn'),csChargingProfiles:{
+    chargingProfileId:+v('profId'),stackLevel:0,chargingProfilePurpose:v('profPurpose'),chargingProfileKind:'Recurring',
+    chargingSchedule:{chargingRateUnit:v('profUnit'),chargingSchedulePeriod:[{startPeriod:0,limit:+v('profLimit')}]}}});
+  toast(r.status||r.error,r.status==='Accepted');
+}
+async function clearProfile(){const r=await api('POST','/api/clear-profile',{cpId:v('profCpClear'),id:+v('profClearId')});toast(r.status||r.error,r.status==='Accepted')}
+async function getSchedule(){
+  const r=await api('POST','/api/composite-schedule',{cpId:v('profCpClear'),connectorId:+v('profSchedConn'),duration:+v('profSchedDur')});
+  document.getElementById('schedResult').textContent=JSON.stringify(r,null,2);
+}
+
+// Reservations
+async function reserveNow(){
+  const exp=new Date(Date.now()+v('resMin')*60000).toISOString();
+  const r=await api('POST','/api/reserve',{cpId:v('resCp'),connectorId:+v('resConn'),idTag:v('resTag'),expiryDate:exp});
+  toast((r.status||r.error)+' ID='+(r.reservationId||'?'),r.status==='Accepted');
+}
+async function cancelRes(){const r=await api('POST','/api/cancel-reservation',{cpId:v('resCpCancel'),reservationId:+v('resCancelId')});toast(r.status||r.error,r.status==='Accepted')}
+
+// Auth
+async function addTag(){const r=await api('POST','/api/add-tag',{idTag:v('authTag'),status:v('authStatus')});toast(r.ok?'Tag added':'Failed',r.ok)}
+async function sendLocalList(){
+  const tags=v('llTags').split(',').map(t=>({idTag:t.trim(),idTagInfo:{status:'Accepted'}}));
+  const r=await api('POST','/api/send-local-list',{cpId:v('llCp'),listVersion:+v('llVer'),updateType:v('llType'),localAuthorizationList:tags});
+  toast(r.status||r.error,r.status==='Accepted');
+}
+
+// Firmware
+async function updateFw(){const r=await api('POST','/api/update-firmware',{cpId:v('fwCp'),location:v('fwUrl'),retrieveDate:new Date().toISOString()});toast('Firmware update triggered',!r.error)}
+async function getDiag(){const r=await api('POST','/api/get-diagnostics',{cpId:v('diagCp'),location:v('diagUrl')});toast('Diagnostics requested',!r.error)}
+
+// CDRs
+async function renderCDRs(){
+  const r=await api('GET','/api/cdrs');
+  const cdrs=Array.isArray(r)?r:r.cdrs||[];
+  const el=document.getElementById('cdr-list');
+  if(!cdrs.length){el.innerHTML='<div style="color:var(--text2)">No CDRs yet. Complete a charging session.</div>';return}
+  el.innerHTML=cdrs.slice(-20).reverse().map(c=>`<div class="cdr-row">`+
+    `<div><div class="label">Tx#</div><div class="val">${c.transactionId||c.txId||'?'}</div></div>`+
+    `<div><div class="label">CP</div><div class="val">${c.cpId||'?'}</div></div>`+
+    `<div><div class="label">Tag</div><div class="val">${c.idTag||'?'}</div></div>`+
+    `<div><div class="label">Energy</div><div class="val">${((c.energyWh||0)/1000).toFixed(2)} kWh</div></div>`+
+    `<div><div class="label">Cost</div><div class="val" style="color:var(--green)">${c.cost!=null?c.cost.toFixed(2)+' '+(c.currency||'EUR'):'—'}</div></div>`+
+    `<div><div class="label">Start</div><div class="val">${c.startTime?new Date(c.startTime).toLocaleTimeString():'?'}</div></div>`+
+    `<div><div class="label">Stop</div><div class="val">${c.stopTime?new Date(c.stopTime).toLocaleTimeString():'?'}</div></div>`+
+    `<div><div class="label">Reason</div><div class="val">${c.reason||'—'}</div></div>`+
+  `</div>`).join('');
+}
+const refreshCDRs=renderCDRs;
+
+async function updateTariff(){
+  const rate=+document.getElementById('tariffRate').value;
+  const currency=document.getElementById('tariffCurrency').value;
+  await api('POST','/api/set-tariff',{rate,currency});
+}
+async function loadTariff(){
+  const r=await api('GET','/api/tariff');
+  if(r.rate!=null)document.getElementById('tariffRate').value=r.rate;
+  if(r.currency)document.getElementById('tariffCurrency').value=r.currency;
+}
+loadTariff();
+let _lastCdrs=[];
+const _origRenderCDRs=renderCDRs;
+
+async function exportCDRsCsv(){
+  const r=await api('GET','/api/cdrs');
+  const cdrs=Array.isArray(r)?r:r.cdrs||[];
+  if(!cdrs.length){toast('No CDRs to export',false);return}
+  const hdr='TxID,CP,Tag,EnergyWh,EnergyKwh,Cost,Currency,Start,Stop,Reason\n';
+  const rows=cdrs.map(c=>[c.txId,c.cpId,c.idTag,c.energyWh,((c.energyWh||0)/1000).toFixed(2),c.cost||'',c.currency||'',c.startTime||'',c.stopTime||'',c.reason||''].join(',')).join('\n');
+  const blob=new Blob([hdr+rows],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cdrs_export.csv';a.click();
+  toast('Exported '+cdrs.length+' CDRs');
+}
+
+// Meters
+async function refreshMeters(){
+  const cp=document.getElementById('meterCp').value;
+  if(!cp){document.getElementById('meter-list').innerHTML='<div style="color:var(--text2)">Select a charge point</div>';return}
+  const r=await api('GET','/api/meter-history?cpId='+encodeURIComponent(cp));
+  const meters=Array.isArray(r)?r:r.meters||[];
+  const el=document.getElementById('meter-list');
+  if(!meters.length){el.innerHTML='<div style="color:var(--text2)">No meter values recorded for '+esc(cp)+'</div>';return}
+  el.innerHTML='<table style="width:100%;font-size:0.78rem"><tr><th>Time</th><th>Connector</th><th>Tx#</th><th>Energy (Wh)</th><th>Power (W)</th><th>SoC %</th></tr>'+
+    meters.slice(-100).reverse().map(m=>{
+      // Parse OCPP sampledValue array into flat values
+      const sv=m.sampledValue||[];
+      const get=(meas)=>{const s=sv.find(v=>(v.measurand||'Energy.Active.Import.Register')===meas);return s?s.value:'—'};
+      const energy=get('Energy.Active.Import.Register');
+      const power=get('Power.Active.Import');
+      const soc=get('SoC');
+      return `<tr><td>${esc(m.timestamp?new Date(m.timestamp).toLocaleTimeString():'?')}</td><td>${esc(m.connId||'?')}</td><td>${esc(m.txId||'—')}</td>`+
+        `<td style="font-family:var(--mono)">${esc(energy)}</td><td style="font-family:var(--mono)">${esc(power)}</td><td style="font-family:var(--mono)">${esc(soc)}</td></tr>`;
+    }).join('')+'</table>';
+}
+
+// Logs
+// OCPP Message Viewer
+let ocppMsgs=[];
+function appendOcppMsg(d){
+  const el=document.getElementById('ocpp-msg-list');
+  if(ocppMsgs.length===0)el.innerHTML='';
+  const ts=new Date().toLocaleTimeString();
+  const dir=d.dir==='tx'?'<span style="color:var(--blue)">TX →</span>':'<span style="color:var(--green)">← RX</span>';
+  let parsed='';
+  try{
+    const arr=JSON.parse(d.raw);
+    const type=['','','Call','CallResult','CallError'][arr[0]]||'?';
+    const action=arr[0]===2?arr[2]:'';
+    parsed=`<span style="color:var(--yellow)">[${type}${action?' '+action:''}]</span> `;
+  }catch{}
+  const row=document.createElement('div');
+  row.style.cssText='padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.05)';
+  row.innerHTML=`<span style="color:var(--text2)">${esc(ts)}</span> <span style="color:var(--accent)">[${esc(d.cpId||'?')}]</span> ${dir} ${parsed}${esc(d.raw||'')}`;
+  el.appendChild(row);
+  ocppMsgs.push(d);
+  if(ocppMsgs.length>500){ocppMsgs=ocppMsgs.slice(-400);el.removeChild(el.firstChild)}
+  if(document.getElementById('ocppAutoScroll').checked)el.scrollTop=el.scrollHeight;
+}
+function clearOcppMsgs(){ocppMsgs=[];document.getElementById('ocpp-msg-list').innerHTML='<div style="color:var(--text2)">Cleared. Waiting for OCPP messages...</div>'}
+
+async function refreshLogs(){
+  const r=await api('GET','/api/logs');
+  const logs=Array.isArray(r)?r:[];
+  document.getElementById('log-view').innerHTML=logs.slice(-200).map(l=>`<div class="log-entry">${esc(typeof l==='string'?l:JSON.stringify(l))}</div>`).join('');
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function v(id){return document.getElementById(id).value}
+
+// WebSocket
+function connectWS(){
+  try{
+    ws=new WebSocket(`ws://${location.hostname}:9002`);
+    ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='state'){state=d.state;renderState()}else if(d.type==='message'){appendOcppMsg(d)}}catch{}};
+    ws.onclose=()=>setTimeout(connectWS,3000);
+    ws.onerror=()=>ws.close();
+  }catch{setTimeout(connectWS,5000)}
+}
+
+async function init(){
+  state=await api('GET','/api/state');
+  renderState();renderCDRs();
+  connectWS();
+  setInterval(async()=>{state=await api('GET','/api/state');renderState()},5000);
+  setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString(),1000);
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚗</text></svg>">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>🚗 EV Simulator v3.0</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#4caf50;--blue:#42a5f5;--red:#f44336;--orange:#ff9800;--yellow:#f0c040;--purple:#ba68c8;--radius:8px;--font:system-ui,sans-serif;--mono:Consolas,Monaco,monospace}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.header h1{font-size:1.1rem;color:var(--accent)}
+.header .sub{font-size:0.7rem;color:var(--text2)}
+.pill{font-size:0.72rem;padding:3px 10px;border-radius:20px;font-weight:600}
+.pill.charging{background:rgba(76,175,80,0.15);color:var(--accent);animation:pulse 1.5s infinite}
+.pill.idle{background:rgba(158,158,158,0.15);color:#9e9e9e}
+.pill.plugged{background:rgba(66,165,245,0.15);color:var(--blue)}
+.pill.fault{background:rgba(244,67,54,0.15);color:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1300px;margin:0 auto}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+@media(max-width:600px){.header{flex-direction:column;gap:8px} .stats{flex-wrap:wrap} .panel{padding:10px} body{padding:8px} .fault-grid{grid-template-columns:1fr} .battery-box{height:150px}}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.panel h2{font-size:0.85rem;color:var(--accent);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.battery-vis{text-align:center;padding:16px}
+.battery-box{display:inline-block;width:220px;height:110px;border:3px solid var(--text2);border-radius:10px;position:relative;overflow:hidden}
+.battery-box::after{content:'';position:absolute;right:-14px;top:30%;width:10px;height:40%;background:var(--text2);border-radius:0 4px 4px 0}
+.battery-fill{position:absolute;left:0;bottom:0;height:100%;transition:width 0.5s,background 0.5s}
+.soc-text{position:absolute;width:100%;text-align:center;top:30%;font-size:2rem;font-weight:700;color:white;text-shadow:0 1px 4px rgba(0,0,0,0.5)}
+.soc-sub{position:absolute;width:100%;text-align:center;top:65%;font-size:0.75rem;color:rgba(255,255,255,0.8)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;font-size:0.78rem}
+.stat{text-align:center;padding:8px;background:var(--bg3);border-radius:6px}
+.stat .num{font-size:1.1rem;font-weight:700;font-family:var(--mono)}
+.stat .label{font-size:0.65rem;color:var(--text2);margin-top:2px}
+.power-bar{height:16px;background:var(--bg3);border-radius:8px;overflow:hidden;margin:10px 0}
+.power-fill{height:100%;border-radius:8px;transition:width 0.5s}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:0.68rem;color:var(--text2);margin-bottom:2px;text-transform:uppercase}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:0.82rem;padding:7px 10px;border-radius:4px;font-family:var(--font)}
+.btn{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:0.78rem;padding:8px 16px;border-radius:4px;cursor:pointer;transition:all 0.15s;width:100%;margin-bottom:6px;font-family:var(--font)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+.btn.dc{background:var(--blue);color:#000;border-color:var(--blue);font-weight:600}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.sm{width:auto;padding:5px 12px;font-size:0.72rem}
+.info-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:0.78rem;margin-bottom:4px}
+.info-row .label{color:var(--text2)}.info-row .val{font-family:var(--mono);font-weight:600;text-align:right}
+.fault-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fault-btn{padding:8px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:0.72rem;transition:all 0.15s}
+.fault-btn:hover{border-color:var(--red);color:var(--red)}
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 20px;border-radius:var(--radius);font-size:0.82rem;z-index:99;opacity:0;transition:opacity 0.3s}
+.toast.show{opacity:1}.toast.ok{background:rgba(76,175,80,0.9);color:#fff}.toast.err{background:rgba(244,67,54,0.9);color:#fff}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>🚗 EV Simulator v3.0</h1><div class="sub">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ · Battery & Charging Physics</div></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span id="evName" class="pill" style="background:rgba(240,192,64,0.15);color:var(--yellow)">—</span>
+    <span id="statusPill" class="pill idle">● Idle</span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Left: Battery + Stats -->
+  <div>
+    <div class="panel"><h2>🔋 Battery</h2>
+      <div class="battery-vis">
+        <div class="battery-box"><div class="battery-fill" id="batFill"></div><div class="soc-text" id="socText">—%</div><div class="soc-sub" id="socSub"></div></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="num" id="sKw" style="color:var(--blue)">—</div><div class="label">Power (kW)</div></div>
+        <div class="stat"><div class="num" id="sTemp" style="color:var(--orange)">—</div><div class="label">Temp °C</div></div>
+        <div class="stat"><div class="num" id="sHealth" style="color:var(--accent)">—</div><div class="label">Health %</div></div>
+      </div>
+      <div style="margin-top:12px;font-size:0.78rem;color:var(--text2)">
+        <div class="info-row"><span class="label">Voltage</span><span class="val" id="sVolt">— V</span></div>
+        <div class="info-row"><span class="label">Current</span><span class="val" id="sAmp">— A</span></div>
+        <div class="info-row"><span class="label">Max Accept</span><span class="val" id="sMax">— kW</span></div>
+        <div class="info-row"><span class="label">Energy Stored</span><span class="val" id="sStored">— kWh</span></div>
+        <div class="info-row"><span class="label">Session Energy</span><span class="val" id="sSess">— kWh</span></div>
+        <div class="info-row"><span class="label">Est. Cost</span><span class="val" id="sCost" style="color:var(--green)">—</span></div>
+        <div class="info-row"><span class="label">Capacity</span><span class="val" id="sCap">— kWh</span></div>
+        <div class="info-row"><span class="label">Connector</span><span class="val" id="sConn">—</span></div>
+        <div class="info-row"><span class="label">Est. Range</span><span class="val" id="sRange">— km</span></div>
+        <div class="info-row"><span class="label">Efficiency</span><span class="val" id="sEff">— Wh/km</span></div>
+        <div class="info-row"><span class="label">Temperature</span><span class="val" id="sTemp">— °C</span></div>
+        <div class="info-row"><span class="label">Health</span><span class="val" id="sHealth">— %</span></div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="font-size:0.68rem;color:var(--text2);margin-bottom:4px">CHARGING POWER</div>
+        <div class="power-bar"><div class="power-fill" id="pwFill" style="width:0;background:linear-gradient(90deg,var(--blue),var(--accent))"></div></div>
+      </div>
+    </div>
+
+    <!-- Charging Chart -->
+    <div class="panel"><h2>📈 Charge Curve</h2>
+      <div style="position:relative">
+        <svg id="chartSvg" width="100%" height="160" viewBox="0 0 400 160" style="background:var(--bg2);border-radius:6px;border:1px solid var(--border)">
+          <!-- Grid lines -->
+          <line x1="40" y1="10" x2="40" y2="140" stroke="var(--border)" stroke-width="0.5"/>
+          <line x1="40" y1="140" x2="390" y2="140" stroke="var(--border)" stroke-width="0.5"/>
+          <line x1="40" y1="75" x2="390" y2="75" stroke="var(--border)" stroke-width="0.3" stroke-dasharray="4"/>
+          <line x1="40" y1="10" x2="390" y2="10" stroke="var(--border)" stroke-width="0.3" stroke-dasharray="4"/>
+          <!-- Y-axis labels -->
+          <text x="4" y="14" fill="var(--text2)" font-size="8" font-family="monospace">100%</text>
+          <text x="10" y="79" fill="var(--text2)" font-size="8" font-family="monospace">50%</text>
+          <text x="16" y="144" fill="var(--text2)" font-size="8" font-family="monospace">0%</text>
+          <!-- SoC line -->
+          <polyline id="socLine" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points=""/>
+          <!-- Power line -->
+          <polyline id="pwLine" fill="none" stroke="var(--yellow)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="" opacity="0.6"/>
+          <!-- Legend -->
+          <rect x="290" y="3" width="8" height="8" rx="1" fill="var(--accent)"/>
+          <text x="302" y="10" fill="var(--text2)" font-size="7" font-family="sans-serif">SoC %</text>
+          <rect x="340" y="3" width="8" height="8" rx="1" fill="var(--yellow)"/>
+          <text x="352" y="10" fill="var(--text2)" font-size="7" font-family="sans-serif">Power</text>
+        </svg>
+        <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:var(--text2);margin-top:2px">
+          <span id="chartTime0">0s</span>
+          <span id="chartTimeN">—</span>
+        </div>
+        <button class="btn" onclick="clearChart()" style="margin-top:6px;font-size:0.72rem;padding:3px 10px">🗑 Clear Chart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Controls -->
+  <div>
+    <div class="panel"><h2>🔌 Plug / Unplug</h2>
+      <button class="btn primary" onclick="plugIn('AC')">🔌 Plug In (AC)</button>
+      <button class="btn dc" onclick="plugIn('DC')">⚡ Plug In (DC)</button>
+      <button class="btn danger" onclick="unplug()">🔓 Unplug</button>
+    </div>
+
+    <div class="panel"><h2>⚙️ Settings</h2>
+      <div class="field"><label>EV Preset</label><select id="selPreset" onchange="setPreset()"></select></div>
+      <div class="field"><label>Starting SoC %</label><input type="range" id="selSoc" min="0" max="100" value="20" oninput="setSoc()"><span id="socVal" style="font-family:var(--mono);font-size:0.82rem;margin-left:6px">20%</span></div>
+      <div class="field"><label>Target SoC %</label><input type="range" id="selTarget" min="10" max="100" value="80" oninput="setTarget()"><span id="targetVal" style="font-family:var(--mono);font-size:0.82rem;margin-left:6px">80%</span></div>
+      <div class="field"><label>Speed (1x–50x)</label><input type="range" id="selSpeed" min="1" max="50" value="5" oninput="setSpeed()"><span id="speedVal" style="font-family:var(--mono);font-size:0.82rem;margin-left:6px">5x</span></div>
+    </div>
+
+    <div class="panel"><h2>🔗 Station Bridge</h2>
+      <div class="info-row"><span class="label">Bridge</span><span class="val" id="brStatus">—</span></div>
+      <div class="info-row"><span class="label">Connector ID</span><span class="val" id="brConn">—</span></div>
+      <div class="info-row"><span class="label">ID Tag</span><span class="val" id="brTag">—</span></div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn sm" onclick="toggleBridge(true)">✓ Enable</button>
+        <button class="btn sm danger" onclick="toggleBridge(false)">✗ Disable</button>
+      </div>
+    </div>
+
+    <div class="panel"><h2>⚠️ Fault Injection</h2>
+      <div class="fault-grid">
+        <div class="fault-btn" onclick="fault('cable_fault')">🔌 Cable Fault</div>
+        <div class="fault-btn" onclick="fault('over_temp')">🔥 Over Temp</div>
+        <div class="fault-btn" onclick="fault('comm_loss')">📡 Comm Loss</div>
+        <div class="fault-btn" onclick="fault('bms_error')">🔋 BMS Error</div>
+      </div>
+      <button class="btn" onclick="fault('clear')" style="margin-top:6px;border-color:rgba(76,175,80,0.3);color:var(--accent)">✓ Clear Fault</button>
+    </div>
+
+    <div class="panel"><h2>➕ Custom Preset</h2>
+      <div class="field"><label>Key</label><input type="text" id="cpKey" value="my_ev" placeholder="unique_key"></div>
+      <div class="field"><label>Name</label><input type="text" id="cpName" value="My Custom EV"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field"><label>Capacity (kWh)</label><input type="number" id="cpCap" value="75" min="10"></div>
+        <div class="field"><label>Voltage (V)</label><input type="number" id="cpVolt" value="400" min="200"></div>
+        <div class="field"><label>Max AC (kW)</label><input type="number" id="cpAc" value="11" min="1"></div>
+        <div class="field"><label>Max DC (kW)</label><input type="number" id="cpDc" value="150" min="10"></div>
+      </div>
+      <button class="btn primary" onclick="addPreset()">➕ Add Preset</button>
+    </div>
+
+    <div class="panel"><h2>📜 Session History</h2>
+      <div id="sess-list" style="max-height:200px;overflow-y:auto;font-size:0.78rem;color:var(--text2)">No sessions yet</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API='';
+let ws=null,state={};
+let chartData=[];
+let chartStartTime=null;
+const CHART_X0=40,CHART_X1=390,CHART_Y0=10,CHART_Y1=140;
+const CHART_W=CHART_X1-CHART_X0, CHART_H=CHART_Y1-CHART_Y0;
+
+function clearChart(){chartData=[];chartStartTime=null;document.getElementById('socLine').setAttribute('points','');document.getElementById('pwLine').setAttribute('points','');document.getElementById('chartTimeN').textContent='—'}
+
+function updateChart(soc, powerKw, maxPowerKw){
+  if(!chartStartTime) chartStartTime=Date.now();
+  const t=(Date.now()-chartStartTime)/1000;
+  chartData.push({t,soc,powerKw,maxPowerKw});
+  if(chartData.length>500) chartData=chartData.slice(-400);
+  const maxT=Math.max(chartData[chartData.length-1].t,10);
+  const socPts=chartData.map(d=>{
+    const x=CHART_X0+(d.t/maxT)*CHART_W;
+    const y=CHART_Y1-(d.soc/100)*CHART_H;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const maxPw=Math.max(...chartData.map(d=>d.maxPowerKw||150),1);
+  const pwPts=chartData.map(d=>{
+    const x=CHART_X0+(d.t/maxT)*CHART_W;
+    const y=CHART_Y1-(d.powerKw/maxPw)*CHART_H;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  document.getElementById('socLine').setAttribute('points',socPts);
+  document.getElementById('pwLine').setAttribute('points',pwPts);
+  document.getElementById('chartTimeN').textContent=maxT>=60?`${(maxT/60).toFixed(1)}m`:`${maxT.toFixed(0)}s`;
+}
+
+async function api(m,p,b){const o={method:m,headers:{'Content-Type':'application/json'}};if(b)o.body=JSON.stringify(b);try{return await(await fetch(API+p,o)).json()}catch(e){return{error:e.message}}}
+function toast(msg,ok=true){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(ok?'ok':'err');setTimeout(()=>t.className='toast',3000)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function render(){
+  const b=state.battery||{};
+  const soc=b.socPct||0;
+
+  document.getElementById('evName').textContent=state.evName||'—';
+  const sp=document.getElementById('statusPill');
+  const isTaper=b.charging && b.chargingType==='DC' && (b.socPct||0)>=80;
+  if(b.fault){sp.textContent='⚠ '+b.fault;sp.className='pill fault';}
+  else if(isTaper){sp.textContent='📉 DC Tapering ('+Math.round(b.socPct)+'%)';sp.className='pill charging';sp.style.background='rgba(251,191,36,0.15)';sp.style.color='var(--yellow)';}
+  else if(b.charging){sp.textContent='⚡ Charging ('+b.chargingType+')';sp.className='pill charging';sp.style.background='';sp.style.color='';}
+  else if(state.pluggedIn){sp.textContent='🔌 Plugged';sp.className='pill plugged';sp.style.background='';sp.style.color='';}
+  else{sp.textContent='● Idle';sp.className='pill idle';sp.style.background='';sp.style.color='';}
+
+  // Battery fill
+  const fill=document.getElementById('batFill');
+  fill.style.width=soc+'%';
+  fill.style.background=soc<15?'var(--red)':soc<40?'var(--orange)':soc<70?'var(--yellow)':'var(--accent)';
+  document.getElementById('socText').textContent=soc.toFixed(1)+'%';
+  document.getElementById('socSub').textContent=b.charging?(b.chargingKw||0).toFixed(1)+' kW':'Target: '+(state.targetSoc||80)+'%';
+
+  // Stats
+  document.getElementById('sKw').textContent=(b.chargingKw||0).toFixed(1);
+  document.getElementById('sTemp').textContent=(b.temperatureC||0).toFixed(1);
+  document.getElementById('sHealth').textContent=(b.healthPct||100).toFixed(0);
+  document.getElementById('sVolt').textContent=(b.voltage||0).toFixed(0)+' V';
+  document.getElementById('sAmp').textContent=(b.currentA||0).toFixed(1)+' A';
+  document.getElementById('sMax').textContent=(b.maxAcceptKw||0).toFixed(1)+' kW';
+  document.getElementById('sStored').textContent=(b.energyKwh||0).toFixed(1)+' kWh';
+  document.getElementById('sSess').textContent=(state.sessionEnergyKwh||0).toFixed(2)+' kWh';
+  const tariff=0.30; // Match CSMS default
+  const sessCost=((state.sessionEnergyKwh||0)*tariff).toFixed(2);
+  document.getElementById('sCost').textContent=sessCost>0?sessCost+' EUR':'—';
+  document.getElementById('sCap').textContent=(b.capacityKwh||0)+' kWh';
+  document.getElementById('sConn').textContent=state.connectorType||'—';
+  const eff=state.efficiency||170;
+  const storedKwh=(b.capacityKwh||0)*(b.socPct||0)/100;
+  const rangeKm=eff>0?Math.round(storedKwh*1000/eff):0;
+  document.getElementById('sRange').textContent=rangeKm+' km';
+  document.getElementById('sEff').textContent=eff+' Wh/km';
+  const tempC=b.temperatureC||25;
+  const tempEl=document.getElementById('sTemp');
+  tempEl.textContent=tempC.toFixed(1)+' °C';
+  tempEl.style.color=tempC>45?'var(--red)':tempC>35?'var(--orange)':'var(--text)';
+  document.getElementById('sHealth').textContent=(b.healthPct||100).toFixed(1)+' %';
+
+  // Power bar
+  const maxPw=b.chargingType==='DC'?(b.maxDcKw||150):(b.maxAcKw||11);
+  document.getElementById('pwFill').style.width=Math.min(100,(b.chargingKw||0)/maxPw*100)+'%';
+
+  // Sessions
+  renderSessions();
+  // Sync speed slider
+  if(state.speedFactor){document.getElementById('selSpeed').value=state.speedFactor;document.getElementById('speedVal').textContent=state.speedFactor+'x';}
+
+  // Update chart if plugged in
+  if(state.pluggedIn){
+    const maxPw=b.chargingType==='DC'?(b.maxDcKw||150):(b.maxAcKw||11);
+    updateChart(b.socPct||0, b.chargingKw||0, maxPw);
+  }
+
+  // Bridge
+  document.getElementById('brStatus').textContent=state.bridgeEnabled?'✓ Enabled':'✗ Disabled';
+  document.getElementById('brStatus').style.color=state.bridgeEnabled?'var(--accent)':'var(--red)';
+  document.getElementById('brConn').textContent=state.bridgeConnectorId||'—';
+  document.getElementById('brTag').textContent=state.idTag||'—';
+
+  // Presets
+  const sel=document.getElementById('selPreset');
+  if(sel.options.length===0&&state.presets){
+    Object.entries(state.presets).forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=n;sel.appendChild(o)});
+    sel.value=state.presetKey||'';
+  }
+}
+
+async function plugIn(type){clearChart();const r=await api('POST','/api/plug-in',{type});toast(r.ok?'Plugged in ('+type+')':'Failed',r.ok)}
+async function unplug(){const r=await api('POST','/api/unplug');toast('Unplugged')}
+async function setPreset(){const r=await api('POST','/api/set-preset',{preset:document.getElementById('selPreset').value});toast(r.ok?'Preset set':'Failed',r.ok)}
+async function setSoc(){const v=+document.getElementById('selSoc').value;document.getElementById('socVal').textContent=v+'%';await api('POST','/api/set-soc',{soc:v})}
+async function setTarget(){const v=+document.getElementById('selTarget').value;document.getElementById('targetVal').textContent=v+'%';await api('POST','/api/set-target',{target:v})}
+async function setSpeed(){const v=+document.getElementById('selSpeed').value;document.getElementById('speedVal').textContent=v+'x';await api('POST','/api/set-speed',{speed:v})}
+async function fault(f){const r=await api('POST','/api/fault',{fault:f});toast(f==='clear'?'Cleared':f,f==='clear')}
+async function toggleBridge(on){const r=await api('POST','/api/bridge',{enabled:on});toast(on?'Bridge enabled':'Bridge disabled')}
+
+async function addPreset(){
+  const r=await api('POST','/api/add-custom-preset',{
+    key:document.getElementById('cpKey').value,
+    name:document.getElementById('cpName').value,
+    capacityKwh:+document.getElementById('cpCap').value,
+    nominalVoltage:+document.getElementById('cpVolt').value,
+    maxAcKw:+document.getElementById('cpAc').value,
+    maxDcKw:+document.getElementById('cpDc').value
+  });
+  if(r.ok){
+    toast('Preset added');
+    // Add to select
+    const sel=document.getElementById('selPreset');
+    const o=document.createElement('option');
+    o.value=document.getElementById('cpKey').value;
+    o.textContent=document.getElementById('cpName').value;
+    sel.appendChild(o);
+    sel.value=o.value;
+  }else toast(r.error||'Failed',false);
+}
+
+function renderSessions(){
+  const sessions=state.sessions||[];
+  const el=document.getElementById('sess-list');
+  if(!sessions.length){el.innerHTML='<div style="color:var(--text2)">No sessions yet. Plug in to start one.</div>';return}
+  el.innerHTML=sessions.slice(-10).reverse().map(s=>
+    `<div style="padding:4px 0;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">`+
+    `<span>${s.type||'?'}</span>`+
+    `<span style="font-family:var(--mono)">${(s.energyKwh||0).toFixed(2)} kWh</span>`+
+    `<span>${s.startSoc||'?'}% → ${s.endSoc||'?'}%</span>`+
+    `<span style="color:var(--text2)">${s.startTime?new Date(s.startTime).toLocaleTimeString():'?'}</span>`+
+    `</div>`
+  ).join('');
+}
+
+function connectWS(){
+  try{
+    ws=new WebSocket(`ws://${location.hostname}:8084`);
+    ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='state'){state=d.state;render()}}catch{}};
+    ws.onclose=()=>setTimeout(connectWS,3000);
+    ws.onerror=()=>ws.close();
+  }catch{setTimeout(connectWS,5000)}
+}
+
+(async()=>{
+  state=await api('GET','/api/state');render();connectWS();
+  setInterval(async()=>{state=await api('GET','/api/state');render()},5000);
+})();
+</script>
+</body>
+</html>

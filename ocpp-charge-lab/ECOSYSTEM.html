@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ECOSYSTEM</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#22d3ee;--green:#34d399;--yellow:#fbbf24;--radius:8px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.7;padding:40px 20px;max-width:900px;margin:0 auto}
+h1{font-size:1.8rem;color:var(--accent);margin-bottom:8px}
+h2{font-size:1.2rem;color:var(--accent);margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h3{font-size:1rem;color:var(--green);margin:18px 0 6px}
+p{margin-bottom:10px}
+code{background:var(--bg3);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:0.85rem;color:var(--yellow)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;overflow-x:auto;margin:10px 0;font-family:monospace;font-size:0.82rem;line-height:1.5;color:var(--text)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:0.85rem}
+th,td{padding:6px 10px;border:1px solid var(--border);text-align:left}
+th{background:var(--bg2);color:var(--accent);font-weight:600}
+hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+strong{color:var(--green)}
+a{color:var(--accent)}
+</style>
+
+</head>
+<body>
+<h1>بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</h1>
+
+<h1>🔌 OCPP Ecosystem v3.0 — Full Guide</h1>
+
+<h2>Components</h2>
+
+<table>
+<tr><th>Component</th><th>Ports</th><th>Description</th></tr>
+<tr><td>CSMS Simulator</td><td>:9000 (OCPP WS) · :9001 (HTTP/UI) · :9002 (UI WS)</td><td>OCPP 1.6J server — auth, transactions, CDRs, charging profiles, reservations, local auth lists, firmware/diagnostics, multi-CP</td></tr>
+<tr><td>Station Simulator</td><td>:8080 (HTTP/UI) · :8083 (UI WS)</td><td>OCPP 1.6J client — auto-reconnect with backoff, EV bridge, composite schedules, offline queue, fault injection, 2 connectors</td></tr>
+<tr><td>EV Simulator</td><td>:8081 (HTTP/UI) · :8084 (UI WS)</td><td>Battery physics — 7 presets + custom, DC taper curve, thermal model, Station bridge auto-triggers transactions</td></tr>
+<tr><td>Protocol Stack</td><td>library</td><td>SLAC (CM_SET_KEY), ISO 15118-2 (SDP, TLS, errors), DIN 70121, IEC 61851-1 — 2,270 lines</td></tr>
+<tr><td>Captures</td><td>files</td><td>11 pcap + 2 CSV — 684 frames, Wireshark-compatible</td></tr>
+<tr><td>Web Launcher</td><td>:7000 (HTTP) · :7001 (WS)</td><td>Dashboard — WebSocket live status, log streaming, install, auth</td></tr>
+<tr><td>CLI Launcher</td><td>terminal</td><td>18-option menu — 837 lines</td></tr>
+<tr><td>PowerShell Launcher</td><td>terminal</td><td>Windows-native launcher with flags</td></tr>
+<tr><td>Charge Lab v8.2</td><td>file://</td><td>Educational app — 5,254 lines, OCPP demos, live viewer, composer, EN/FR/AR</td></tr>
+</table>
+
+<h2>Quick Start</h2>
+
+<pre>
+# Option A: Web Dashboard (recommended)
+python3 web-launcher.py      # → http://localhost:7000
+
+# Option B: CLI
+bash launch.sh
+
+# Option C: PowerShell (Windows)
+.\launch.ps1 -Web
+
+# Option D: Docker
+docker compose up -d
+
+# Option E: Manual
+pip install aiohttp websockets
+python3 csms-sim/app.py &amp;
+python3 station-sim/app.py &amp;
+python3 ev-sim/app.py &amp;
+</pre>
+
+<h2>Architecture</h2>
+
+<pre>
+┌─────────┐   Bridge HTTP   ┌───────────┐  OCPP 1.6J WS  ┌──────────┐
+│  EV Sim │◄──────────────►│Station Sim │◄──────────────►│ CSMS Sim │
+│  :8081  │                 │   :8080    │                 │  :9001   │
+└─────────┘                 └────────────┘                 └──────────┘
+</pre>
+
+<p>The EV Simulator bridges to the Station via HTTP: plug-in auto-triggers StartTransaction, unplug auto-triggers StopTransaction. The Station sends real SoC-based MeterValues to the CSMS. The CSMS pushes charging profiles, reservations, local auth lists, and firmware updates back to the Station.</p>
+
+<h2>v3.0 Features</h2>
+
+<h3>Simulator Features</h3>
+
+<p><strong>EV↔Station Bridge</strong>: Plug-in on the EV triggers a StartTransaction on the Station. Real battery SoC feeds into MeterValues. Unplug auto-stops and generates a CDR on the CSMS.</p>
+
+<p><strong>Charging Profiles</strong>: CSMS pushes TxDefaultProfile, TxProfile, or ChargePointMaxProfile. Station enforces power limits from composite schedule.</p>
+
+<p><strong>Reservations</strong>: CSMS sends ReserveNow → Station marks connector Reserved. CancelReservation clears it. Reserved tags get priority.</p>
+
+<p><strong>Local Auth</strong>: CSMS pushes SendLocalListRequest (Full/Differential). Station caches tags for offline auth when CSMS is unreachable.</p>
+
+<p><strong>Firmware/Diagnostics</strong>: CSMS triggers UpdateFirmware or GetDiagnostics. Station simulates download/upload with status notifications.</p>
+
+<p><strong>Fault Injection</strong>: Station faults (ground_fault, over_current, ev_communication, power_meter, reader_failure). EV faults (cable_fault, over_temp, comm_loss, bms_error). Both block charging and report via StatusNotification.</p>
+
+<p><strong>Auto-Reconnect</strong>: Station uses exponential backoff (1s → 60s) with persistent offline queue (survives restart via JSON). Queued messages replay on reconnect.</p>
+
+<p><strong>CDRs &amp; Billing</strong>: CSMS generates Charge Detail Records on StopTransaction with energy, timestamps, idTag, stop reason, cost, and currency. Configurable tariff via API and UI. CSV export. CDRs + auth tags persist across restarts.</p>
+
+<p><strong>Speed Control</strong>: EV simulation speed adjustable 1x–50x via UI slider or API.</p>
+
+<p><strong>CORS &amp; Health</strong>: All 3 services include CORS middleware and <code>/health</code> endpoints with Docker healthchecks.</p>
+
+<p><strong>Graceful Shutdown</strong>: All 3 services handle SIGTERM/SIGINT — clean disconnect, queue flush, state save.</p>
+
+<p><strong>OCPP Validation</strong>: CSMS validates required fields on 6 message types. Unknown actions → NotImplemented. Missing fields → FormationViolation.</p>
+
+<p><strong>Connector Types</strong>: Configurable via CONNECTOR_TYPE env var. Exposed in Station OCPP config keys and UI.</p>
+
+<h3>UI Features</h3>
+
+<p><strong>CSMS Dashboard</strong>: 10 tabs — Overview (6 aggregate stats), Commands, Profiles, Reservations, Auth, Firmware, CDRs (tariff config + CSV export), Meter History, OCPP Messages (real-time viewer), System Logs.</p>
+
+<p><strong>Station UI</strong>: Multi-measurand connectors (energy, power, voltage, current, SoC, temperature), reservation panel, heartbeat + registered status, connector type.</p>
+
+<p><strong>EV UI</strong>: Live charge curve (SVG), temperature + health %, range estimation, session cost, DC taper badge, session history, speed slider.</p>
+
+<p><strong>All UIs</strong>: Mobile-responsive, emoji favicons, input sanitization, dark theme.</p>
+
+<p><strong>Charge Lab</strong>: PWA (installable offline), dark/light toggle, 9 themes, onboarding tour, 5,300+ lines.</p>
+
+<h3>Protocol Stack</h3>
+
+<table>
+<tr><th>Module</th><th>Lines</th><th>What</th></tr>
+<tr><td>slac.py</td><td>342</td><td>HomePlug AV: PARM, SOUND×10, ATTEN, MATCH + CM_SET_KEY</td></tr>
+<tr><td>iso15118.py</td><td>757</td><td>V2GTP + ISO 15118-2: SDP discovery, TLS 1.2, AC/DC/PnC, error scenarios</td></tr>
+<tr><td>din70121.py</td><td>325</td><td>DIN 70121 DC: 12 message types, pre-ISO CCS protocol</td></tr>
+<tr><td>iec61851.py</td><td>346</td><td>Pilot states A-F, PWM, EV+EVSE sides, DC HLC</td></tr>
+<tr><td>frames.py</td><td>269</td><td>Ethernet, IPv4/IPv6, TCP, UDP, HomePlug, SDP, TLS builders</td></tr>
+<tr><td>pcap_writer.py</td><td>61</td><td>Wireshark pcap format writer</td></tr>
+<tr><td>generate_captures.py</td><td>167</td><td>Generates all 13 captures</td></tr>
+</table>
+
+<h3>Captures (13 files, 684 frames)</h3>
+
+<table>
+<tr><th>File</th><th>Frames</th><th>Content</th></tr>
+<tr><td>slac_handshake.pcap</td><td>21</td><td>Full SLAC with CM_SET_KEY</td></tr>
+<tr><td>iso15118_dc_session.pcap</td><td>131</td><td>Extended DC: 50 CurrentDemand with SoC taper</td></tr>
+<tr><td>iso15118_ac_session.pcap</td><td>31</td><td>AC session with SDP</td></tr>
+<tr><td>iso15118_pnc_session.pcap</td><td>41</td><td>DC + TLS 1.2 + Plug & Charge</td></tr>
+<tr><td>iso15118_error_cable.pcap</td><td>23</td><td>Cable check isolation fault</td></tr>
+<tr><td>iso15118_error_shutdown.pcap</td><td>53</td><td>EVSE emergency shutdown</td></tr>
+<tr><td>iso15118_error_auth.pcap</td><td>19</td><td>Authorization FAILED</td></tr>
+<tr><td>din70121_dc_session.pcap</td><td>100</td><td>DIN 70121: 30 demand loops</td></tr>
+<tr><td>din70121_error_cable.pcap</td><td>16</td><td>DIN cable check fault</td></tr>
+<tr><td>full_dc_session.pcap</td><td>101</td><td>SLAC + DIN 70121 combined</td></tr>
+<tr><td>full_iso_dc_session.pcap</td><td>112</td><td>SLAC + ISO 15118-2 combined</td></tr>
+<tr><td>iec61851_ac_pilot.csv</td><td>17</td><td>AC pilot waveform</td></tr>
+<tr><td>iec61851_dc_hlc_pilot.csv</td><td>19</td><td>DC HLC pilot</td></tr>
+</table>
+
+<h2>Tests</h2>
+
+<p><strong>Smoke Test</strong> (9 steps): Boot → Auth → Start → Charging → MeterValues → CSMS meters → Stop → CDR → Profile enforcement.</p>
+
+<p><strong>Integration Test</strong> (11 tests): Connectivity, concurrent connectors, MeterValues, profiles, reservations, local auth, firmware/diagnostics, faults, EV bridge, remote start/stop, CDR verification.</p>
+
+<pre>
+python3 tests/smoke_test.py           # Quick validation
+python3 tests/multi_cp_test.py        # Full integration
+</pre>
+
+<h2>Documentation</h2>
+
+<table>
+<tr><th>File</th><th>Content</th></tr>
+<tr><td>API.md</td><td>315 lines — every endpoint with curl examples</td></tr>
+<tr><td>CONTRIBUTING.md</td><td>114 lines — project structure, code style, PR checklist</td></tr>
+<tr><td>README.md / README.html</td><td>Project overview</td></tr>
+<tr><td>INSTALL.md</td><td>Installation guide</td></tr>
+<tr><td>HOW-TO.md</td><td>Common workflows</td></tr>
+<tr><td>USER-GUIDE.md</td><td>Feature reference</td></tr>
+</table>
+
+<p>*بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ*</p>
+
+</body>
+</html>

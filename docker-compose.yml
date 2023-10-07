@@ -1,0 +1,124 @@
+# بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+# OCPP Ecosystem v3.0 — Docker Compose
+#
+# Usage:
+#   docker compose up -d          Start all (1 station)
+#   docker compose up csms        Start CSMS only
+#   docker compose --profile multi up -d   Start with 2 stations
+#   docker compose logs -f        Tail all logs
+#   docker compose down           Stop all
+
+version: '3.8'
+
+services:
+  csms:
+    build:
+      context: .
+      dockerfile: csms-sim/Dockerfile
+    container_name: ocpp-csms
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+      - "9002:9002"
+    environment:
+      - HTTP_PORT=9001
+      - WS_PORT=9000
+      - UI_WS_PORT=9002
+      - HEARTBEAT_INTERVAL=60
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  station:
+    build:
+      context: .
+      dockerfile: station-sim/Dockerfile
+    container_name: ocpp-station
+    depends_on:
+      csms:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+      - "8083:8083"
+    environment:
+      - CSMS_URL=ws://csms:9000/ocpp
+      - CP_ID=CS001
+      - NUM_CONNECTORS=2
+      - AUTO_CONNECT=true
+      - EV_SIM_URL=http://ev:8081
+      - HTTP_PORT=8080
+      - UI_WS_PORT=8083
+      - METER_INTERVAL=30
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  ev:
+    build:
+      context: .
+      dockerfile: ev-sim/Dockerfile
+    container_name: ocpp-ev
+    depends_on:
+      station:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+      - "8084:8084"
+    environment:
+      - STATION_URL=http://station:8080
+      - HTTP_PORT=8081
+      - UI_WS_PORT=8084
+    restart: unless-stopped
+
+  # Second station — activate with: docker compose --profile multi up -d
+  station-2:
+    build:
+      context: .
+      dockerfile: station-sim/Dockerfile
+    container_name: ocpp-station-2
+    profiles: ["multi"]
+    depends_on:
+      csms:
+        condition: service_healthy
+    ports:
+      - "8082:8080"
+      - "8085:8083"
+    environment:
+      - CSMS_URL=ws://csms:9000/ocpp
+      - CP_ID=CS002
+      - NUM_CONNECTORS=2
+      - AUTO_CONNECT=true
+      - HTTP_PORT=8080
+      - UI_WS_PORT=8083
+      - METER_INTERVAL=30
+      - CONNECTOR_TYPE=CHAdeMO/Type1
+    restart: unless-stopped
+
+  ev-2:
+    build:
+      context: .
+      dockerfile: ev-sim/Dockerfile
+    container_name: ocpp-ev-2
+    profiles: ["multi"]
+    depends_on:
+      station-2:
+        condition: service_started
+    ports:
+      - "8086:8081"
+      - "8087:8084"
+    environment:
+      - STATION_URL=http://station-2:8080
+      - HTTP_PORT=8081
+      - UI_WS_PORT=8084
+      - SPEED_FACTOR=10
+    restart: unless-stopped
+
+networks:
+  default:
+    name: ocpp-network

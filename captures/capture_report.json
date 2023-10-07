@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-02-22T20:12:38Z",
+  "version": "3.0.0",
+  "captures": [
+    {
+      "file": "slac_handshake.pcap",
+      "protocol": "SLAC (HomePlug GreenPHY)",
+      "frames": 21,
+      "description": "Full SLAC handshake with CM_SET_KEY"
+    },
+    {
+      "file": "iso15118_ac_session.pcap",
+      "protocol": "ISO 15118-2 AC",
+      "frames": 31,
+      "description": "AC session with SDP discovery"
+    },
+    {
+      "file": "iso15118_dc_session.pcap",
+      "protocol": "ISO 15118-2 DC",
+      "frames": 131,
+      "description": "Extended DC session: 50 CurrentDemand with SoC taper"
+    },
+    {
+      "file": "iso15118_pnc_session.pcap",
+      "protocol": "ISO 15118-2 PnC",
+      "frames": 41,
+      "description": "Plug & Charge with TLS 1.2 + SDP + contract auth"
+    },
+    {
+      "file": "iso15118_error_cable.pcap",
+      "protocol": "ISO 15118-2 DC (Error)",
+      "frames": 23,
+      "description": "Cable check isolation fault \u2192 session abort"
+    },
+    {
+      "file": "iso15118_error_shutdown.pcap",
+      "protocol": "ISO 15118-2 DC (Error)",
+      "frames": 53,
+      "description": "EVSE emergency shutdown during CurrentDemand"
+    },
+    {
+      "file": "iso15118_error_auth.pcap",
+      "protocol": "ISO 15118-2 DC (Error)",
+      "frames": 19,
+      "description": "Authorization FAILED \u2192 session abort"
+    },
+    {
+      "file": "din70121_dc_session.pcap",
+      "protocol": "DIN 70121 DC",
+      "frames": 100,
+      "description": "DIN 70121 DC session: 30 CurrentDemand loops"
+    },
+    {
+      "file": "din70121_error_cable.pcap",
+      "protocol": "DIN 70121 DC (Error)",
+      "frames": 16,
+      "description": "DIN 70121 cable check isolation fault"
+    },
+    {
+      "file": "full_dc_session.pcap",
+      "protocol": "SLAC + DIN 70121",
+      "frames": 101,
+      "description": "Complete DC session: SLAC handshake \u2192 DIN 70121 charging"
+    },
+    {
+      "file": "full_iso_dc_session.pcap",
+      "protocol": "SLAC + ISO 15118-2",
+      "frames": 112,
+      "description": "Complete ISO DC session: SLAC \u2192 SDP \u2192 ISO 15118-2"
+    },
+    {
+      "file": "iec61851_ac_pilot.csv",
+      "protocol": "IEC 61851-1 AC",
+      "frames": 17,
+      "description": "AC L2 pilot signal waveform"
+    },
+    {
+      "file": "iec61851_dc_hlc_pilot.csv",
+      "protocol": "IEC 61851-1 DC HLC",
+      "frames": 19,
+      "description": "DC CCS pilot signal with HLC transition"
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔌</text></svg>">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>🔌 Station Simulator v3.0</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242833;--border:#2e3345;--text:#e1e4ed;--text2:#9ba3b8;--accent:#f0c040;--green:#4caf50;--red:#f44336;--blue:#42a5f5;--orange:#ff9800;--purple:#ba68c8;--radius:8px;--font:system-ui,sans-serif;--mono:'SF Mono',Monaco,Consolas,monospace}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.header h1{font-size:1.1rem;color:var(--accent)}
+.header .sub{font-size:0.7rem;color:var(--text2)}
+.pill{font-size:0.72rem;padding:3px 10px;border-radius:20px;font-weight:600}
+.pill.on{background:rgba(76,175,80,0.15);color:var(--green)}
+.pill.off{background:rgba(244,67,54,0.15);color:var(--red)}
+.pill.warn{background:rgba(255,152,0,0.15);color:var(--orange)}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+@media(max-width:600px){.header{flex-direction:column;gap:8px} .info-grid{grid-template-columns:1fr 1fr;font-size:0.72rem} .panel{padding:10px} body{padding:8px} .fault-grid{grid-template-columns:1fr}}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.panel h2{font-size:0.85rem;color:var(--accent);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.connector{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.conn-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.conn-id{font-weight:600;font-size:0.9rem}
+.conn-status{font-size:0.72rem;padding:2px 10px;border-radius:10px;font-weight:600}
+.conn-status.Available{background:rgba(76,175,80,0.15);color:var(--green)}
+.conn-status.Charging{background:rgba(66,165,245,0.15);color:var(--blue);animation:pulse 1.5s infinite}
+.conn-status.Preparing,.conn-status.Finishing{background:rgba(255,193,7,0.15);color:var(--accent)}
+.conn-status.Faulted{background:rgba(244,67,54,0.15);color:var(--red)}
+.conn-status.Reserved{background:rgba(186,104,200,0.15);color:var(--purple)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+.meter{font-family:var(--mono);font-size:0.78rem;color:var(--text2);display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.meter .val{color:var(--text);font-weight:600}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:0.68rem;color:var(--text2);margin-bottom:2px;text-transform:uppercase}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:0.82rem;padding:6px 8px;border-radius:4px;font-family:var(--font)}
+.btn{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:0.75rem;padding:6px 14px;border-radius:4px;cursor:pointer;transition:all 0.15s;font-family:var(--font)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fault-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.fault-btn{padding:8px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:0.72rem;transition:all 0.15s}
+.fault-btn:hover{border-color:var(--red);color:var(--red)}
+.fault-btn.active{background:rgba(244,67,54,0.15);border-color:var(--red);color:var(--red)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.78rem}
+.info-grid .label{color:var(--text2)}
+.info-grid .val{font-family:var(--mono);font-weight:600;text-align:right}
+.log-area{background:var(--bg);border:1px solid var(--border);border-radius:4px;height:250px;overflow-y:auto;font-family:var(--mono);font-size:0.7rem;padding:8px;margin-top:8px}
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 20px;border-radius:var(--radius);font-size:0.82rem;z-index:99;opacity:0;transition:opacity 0.3s}
+.toast.show{opacity:1}.toast.ok{background:rgba(76,175,80,0.9);color:#fff}.toast.err{background:rgba(244,67,54,0.9);color:#fff}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>🔌 Station Simulator v3.0</h1><div class="sub">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ · OCPP 1.6J Charge Point</div></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span id="connPill" class="pill off">● Disconnected</span>
+    <span id="cpIdPill" class="pill" style="background:rgba(240,192,64,0.15);color:var(--accent)">—</span>
+    <span id="faultPill" class="pill" style="display:none"></span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Left: Connectors + Meters -->
+  <div>
+    <div class="panel"><h2>⚡ Connectors</h2><div id="conn-list"></div></div>
+    <div class="panel" id="res-panel" style="display:none"><h2>📋 Reservations</h2><div id="res-list" style="font-size:0.78rem"></div></div>
+    <div class="panel"><h2>📊 Station Info</h2><div class="info-grid" id="info-grid"></div></div>
+  </div>
+
+  <!-- Right: Controls -->
+  <div>
+    <div class="panel"><h2>🔗 Connection</h2>
+      <div class="btn-row">
+        <button class="btn primary" onclick="doConnect()">⚡ Connect</button>
+        <button class="btn danger" onclick="doDisconnect()">✂ Disconnect</button>
+      </div>
+    </div>
+
+    <div class="panel"><h2>▶ Transactions</h2>
+      <div class="field"><label>Connector</label><input type="number" id="txConn" value="1" min="1"></div>
+      <div class="field"><label>ID Tag</label><input type="text" id="txTag" value="TAG001"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="startTx()">▶ Start</button>
+        <button class="btn danger" onclick="stopTx()">◼ Stop</button>
+      </div>
+    </div>
+
+    <div class="panel"><h2>⚠️ Fault Injection</h2>
+      <div class="fault-grid">
+        <div class="fault-btn" onclick="inject('ground_fault')">⚡ Ground Fault</div>
+        <div class="fault-btn" onclick="inject('over_current')">🔥 Over Current</div>
+        <div class="fault-btn" onclick="inject('ev_communication')">📡 EV Comm Loss</div>
+        <div class="fault-btn" onclick="inject('power_meter')">📊 Meter Failure</div>
+        <div class="fault-btn" onclick="inject('reader_failure')">🪪 Reader Fail</div>
+        <div class="fault-btn" onclick="inject('clear')" style="background:rgba(76,175,80,0.1);border-color:rgba(76,175,80,0.3);color:var(--green)">✓ Clear Fault</div>
+      </div>
+    </div>
+
+    <div class="panel"><h2>📋 Activity Log</h2>
+      <button class="btn" onclick="refreshLogs()" style="margin-bottom:4px">🔄 Refresh</button>
+      <div class="log-area" id="log-view"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API='';
+let ws=null,state={};
+
+async function api(m,p,b){const o={method:m,headers:{'Content-Type':'application/json'}};if(b)o.body=JSON.stringify(b);try{return await(await fetch(API+p,o)).json()}catch(e){return{error:e.message}}}
+function toast(msg,ok=true){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(ok?'ok':'err');setTimeout(()=>t.className='toast',3000)}
+function v(id){return document.getElementById(id).value}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function render(){
+  // Connection
+  const cp=document.getElementById('connPill');
+  cp.textContent=state.connected?'● Connected':'● Disconnected';
+  cp.className='pill '+(state.connected?'on':'off');
+  document.getElementById('cpIdPill').textContent=state.cpId||'—';
+
+  // Fault
+  const fp=document.getElementById('faultPill');
+  if(state.faultMode){fp.style.display='';fp.textContent='⚠ '+state.faultMode;fp.className='pill warn';}else{fp.style.display='none';}
+  document.querySelectorAll('.fault-btn').forEach(b=>{
+    const f=b.textContent.toLowerCase();
+    b.classList.toggle('active',state.faultMode&&f.includes(state.faultMode.replace('_',' ')));
+  });
+
+  // Connectors
+  const conns=state.connectors||{};
+  document.getElementById('conn-list').innerHTML=Object.entries(conns).map(([id,c])=>{
+    const charging=c.status==='Charging';
+    const kwh=((c.meterWh||0)/1000).toFixed(2);
+    const pw=((c.chargingPowerW||0)/1000).toFixed(1);
+    return `<div class="connector"><div class="conn-head"><span class="conn-id">Connector ${esc(id)}</span><span class="conn-status ${c.status||''}">${esc(c.status||'?')}</span></div>`+
+      (charging?`<div class="meter"><div>Energy: <span class="val">${kwh} kWh</span></div><div>Power: <span class="val">${pw} kW</span></div>`+
+        `<div>Voltage: <span class="val">${c.voltage||'—'} V</span></div><div>Current: <span class="val">${c.currentA||'—'} A</span></div>`+
+        `<div>SoC: <span class="val">${c.socPct?c.socPct+'%':'—'}</span></div><div>Temp: <span class="val">${c.temperatureC?c.temperatureC+'°C':'—'}</span></div>`+
+        `<div>Tag: <span class="val">${esc(c.idTag||'—')}</span></div><div>Tx#: <span class="val">${esc(c.transactionId||'—')}</span></div></div>`:
+        c.status==='Faulted'?`<div style="color:var(--red);font-size:0.78rem">Error: ${c.errorCode||state.faultMode||'—'}</div>`:'')+
+      `</div>`;
+  }).join('')||'<div style="color:var(--text2)">No connectors</div>';
+
+  // Info grid
+  const info=[
+    ['CP ID',state.cpId||'—'],['Connected',state.connected?'Yes':'No'],
+    ['Registered',state.registered?'Yes':'No'],['Heartbeat',state.heartbeatInterval?state.heartbeatInterval+'s':'—'],
+    ['Connector Type',state.connectorType||'—'],['Fault Mode',state.faultMode||'None'],['Offline Queue',state.offlineQueueSize||0],
+    ['Reconnect Attempts',state.reconnectAttempts||0],['Firmware',state.firmwareStatus||'Idle'],
+    ['Local Auth Version',state.localAuthListVersion||0],['Profiles',state.profileCount||0],
+    ['Reservations',Object.keys(state.reservations||{}).length],['Connectors',Object.keys(conns).length],
+  ];
+  document.getElementById('info-grid').innerHTML=info.map(([l,v])=>`<div class="label">${esc(l)}</div><div class="val">${esc(v)}</div>`).join('');
+
+  // Reservations
+  const res=state.reservations||{};
+  const resEntries=Object.entries(res);
+  const resPanel=document.getElementById('res-panel');
+  if(resEntries.length){
+    resPanel.style.display='';
+    document.getElementById('res-list').innerHTML=resEntries.map(([cid,r])=>
+      `<div style="padding:4px 0;border-bottom:1px solid var(--border)">Connector ${esc(cid)}: ID#${esc(r.reservationId)} Tag=${esc(r.idTag)} Exp=${r.expiryDate?new Date(r.expiryDate).toLocaleTimeString():'—'}</div>`
+    ).join('');
+  } else { resPanel.style.display='none'; }
+}
+
+async function doConnect(){const r=await api('POST','/api/connect');toast(r.ok?'Connecting...':'Failed',r.ok)}
+async function doDisconnect(){const r=await api('POST','/api/disconnect');toast('Disconnected')}
+async function startTx(){const r=await api('POST','/api/start',{connectorId:+v('txConn'),idTag:v('txTag')});toast(r.ok?'Started':'Failed',r.ok)}
+async function stopTx(){const r=await api('POST','/api/stop',{connectorId:+v('txConn')});toast(r.ok?'Stopped':'Failed',r.ok)}
+async function inject(f){const r=await api('POST','/api/fault',{fault:f});toast(f==='clear'?'Cleared':f,f==='clear')}
+
+async function refreshLogs(){
+  const r=await api('GET','/api/logs');
+  const logs=Array.isArray(r)?r:[];
+  document.getElementById('log-view').innerHTML=logs.slice(-100).map(l=>`<div style="padding:1px 0;border-bottom:1px solid rgba(46,51,69,0.3)">${esc(typeof l==='string'?l:JSON.stringify(l))}</div>`).join('');
+}
+
+function connectWS(){
+  try{
+    ws=new WebSocket(`ws://${location.hostname}:8083`);
+    ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='state'){state=d.state;render()}}catch{}};
+    ws.onclose=()=>setTimeout(connectWS,3000);
+    ws.onerror=()=>ws.close();
+  }catch{setTimeout(connectWS,5000)}
+}
+
+(async()=>{
+  state=await api('GET','/api/state');render();refreshLogs();connectWS();
+  setInterval(async()=>{state=await api('GET','/api/state');render()},5000);
+})();
+</script>
+</body>
+</html>
